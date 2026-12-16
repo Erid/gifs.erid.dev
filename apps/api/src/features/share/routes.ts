@@ -67,16 +67,20 @@ export const shareRoutes = new OpenAPIHono<AppEnv>({ defaultHook: validationHook
   .openapi(sharePageRoute, async (c) => {
     const { token } = c.req.valid("param")
     const gif = await findShared(c, token)
-    if (!gif) return c.html(deadLinkPage(), 404, SHARE_PAGE_HEADERS)
+    const { publicOrigin, webOrigin } = c.var.config
+    if (!gif) return c.html(deadLinkPage(webOrigin), 404, SHARE_PAGE_HEADERS)
 
-    const { publicOrigin } = c.var.config
-    const page = sharePage({
-      name: gif.name,
-      width: gif.width,
-      height: gif.height,
-      pageUrl: shareUrl(publicOrigin, token),
-      imageUrl: shareImageUrl(publicOrigin, token),
-    })
+    const page = sharePage(
+      {
+        name: gif.name,
+        tags: gif.tags,
+        width: gif.width,
+        height: gif.height,
+        pageUrl: shareUrl(publicOrigin, token),
+        imageUrl: shareImageUrl(publicOrigin, token),
+      },
+      webOrigin,
+    )
     return c.html(page, 200, SHARE_PAGE_HEADERS)
   })
   .openapi(sharedImageRoute, async (c) => {

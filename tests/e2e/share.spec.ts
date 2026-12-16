@@ -32,11 +32,11 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
 
   // Create and copy a link; an anonymous visitor sees a page with the GIF.
   const firstUrl = await copyLink(page, "Create link")
-  await expectShared(visitor, firstUrl, "Sunset", sunrise.buffer)
+  await expectShared(visitor, firstUrl, "Sunset", ["sky", "Warm"], sunrise.buffer)
 
   // Edits keep the same link working, and the page shows the new name.
   await editGif(page, { name: "Sunset again", tags: ["evening"] }, cards(page).first())
-  await expectShared(visitor, firstUrl, "Sunset again", sunrise.buffer)
+  await expectShared(visitor, firstUrl, "Sunset again", ["evening"], sunrise.buffer)
 
   // Stopping sharing breaks the link; sharing again gives a new one.
   await cards(page).first().click()
@@ -48,7 +48,7 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
   ).toBeVisible()
   const secondUrl = await copyLink(page, "Create link", false)
   expect(secondUrl).not.toBe(firstUrl)
-  await expectShared(visitor, secondUrl, "Sunset again", sunrise.buffer)
+  await expectShared(visitor, secondUrl, "Sunset again", ["evening"], sunrise.buffer)
 
   // Another user cannot open the owner's GIF and has an empty library.
   const otherContext = await browser.newContext()
@@ -113,10 +113,21 @@ async function copyLink(page: Page, button: string, openEditor = true): Promise<
   return url
 }
 
-/** Opens the share page as an anonymous visitor: the name, the image as shown, and its bytes. */
-async function expectShared(visitor: Page, url: string, name: string, bytes: Buffer) {
+/** Opens the share page as an anonymous visitor: name, tags, home link, the image and its bytes. */
+async function expectShared(
+  visitor: Page,
+  url: string,
+  name: string,
+  tags: string[],
+  bytes: Buffer,
+) {
   expect((await visitor.goto(url))?.status()).toBe(200)
   await expect(visitor.getByRole("heading", { name })).toBeVisible()
+  await expect(visitor.getByRole("list", { name: "Tags" }).getByRole("listitem")).toHaveText(tags)
+  await expect(visitor.getByRole("link", { name: "GIF Share" })).toHaveAttribute(
+    "href",
+    /^http:\/\/localhost:\d+\/?$/,
+  )
   // Loaded under the page's strict CSP.
   const image = visitor.getByRole("img", { name })
   await expect

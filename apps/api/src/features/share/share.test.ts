@@ -98,8 +98,44 @@ describe("share links", () => {
       headers: { cookie },
     })
 
-    expect((await open(url)).status).toBe(200)
+    const page = await (await open(url)).text()
+    expect(page).toContain("<h1>renamed</h1>")
+    expect(page).toContain("<li>new</li>")
+    expect(page).toContain('<meta name="description" content="new" />')
     expect(await share(cookie, gif.id)).toBe(url)
+  })
+
+  it("lists tags, escaped, and leaves the list out when there are none", async () => {
+    const { cookie } = await signUp(app)
+    const gif = await addGif(cookie)
+    const url = await share(cookie, gif.id)
+    expect(await (await open(url)).text()).not.toContain('class="tags"')
+
+    await request(app, `/gifs/${gif.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ tags: ["<b>x</b>", "warm"] }),
+      headers: { cookie },
+    })
+
+    const page = await (await open(url)).text()
+    expect(page).toContain("<li>&lt;b&gt;x&lt;/b&gt;</li>")
+    expect(page).toContain("<li>warm</li>")
+    expect(page).not.toContain("<b>x</b>")
+    expect(page).toContain('content="&lt;b&gt;x&lt;/b&gt; · warm"')
+  })
+
+  it("links the logo to the web app, on the dead-link page too", async () => {
+    const { cookie } = await signUp(app)
+    const gif = await addGif(cookie)
+    const url = await share(cookie, gif.id)
+    const home = 'class="brand" href="http://localhost:5173"'
+
+    expect(await (await open(url)).text()).toContain(home)
+    const dead = await open(`/s/${"A".repeat(43)}`)
+    expect(dead.status).toBe(404)
+    const page = await dead.text()
+    expect(page).toContain(home)
+    expect(page).toContain("<svg")
   })
 
   it("stops working after sharing stops, and sharing again gives a new URL", async () => {
