@@ -2,7 +2,7 @@
 
 A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL serves the GIF directly and stays valid through edits. Deleting the GIF revokes the link.
 
-**Status — phase 2.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet) and the per-user library work locally. Editing, search and sharing arrive in the next phases of the [delivery plan](docs/plan.md).
+**Status — phase 3.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. Automated end-to-end tests, CI and the demo video come next in the [delivery plan](docs/plan.md).
 
 ## Run it locally
 
@@ -43,6 +43,7 @@ Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its da
 | `pnpm db:generate --name <change>` | Create a migration after changing `apps/api/src/db/schema.ts`, then run `pnpm db:migrate` |
 | `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier                          |
 | `pnpm --filter api fixtures`       | Regenerate the sample files in `tests/fixtures/`                                          |
+| `pnpm --filter api sweep`          | Run the hourly orphan sweep now, against a running `pnpm dev`                             |
 
 ### Calling the API from another client
 
@@ -55,6 +56,10 @@ curl -i -X POST http://localhost:8787/auth/sign-up/email \
 curl http://localhost:8787/me -H 'authorization: Bearer <token>'
 curl -X POST http://localhost:8787/gifs -H 'authorization: Bearer <token>' -F file=@tests/fixtures/sunrise.gif
 curl http://localhost:8787/gifs -H 'authorization: Bearer <token>'
+curl -X PATCH http://localhost:8787/gifs/<id> -H 'authorization: Bearer <token>' \
+  -H 'content-type: application/json' -d '{"name":"Sunrise","tags":["sky"]}'
+curl -X POST http://localhost:8787/gifs/<id>/share-link -H 'authorization: Bearer <token>'
+curl -i <url from the previous response>   # anonymous
 ```
 
 ## Scope notes

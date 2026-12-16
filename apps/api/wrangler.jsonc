@@ -11,5 +11,17 @@
   },
   // Private GIF storage. `wrangler dev` simulates it under .wrangler/state.
   "r2_buckets": [{ "binding": "GIFS", "bucket_name": "gif-share-gifs" }],
+  // Abuse protection, counted per Cloudflare location (see docs/architecture.md#rate-limits).
+  // `wrangler dev` simulates these locally. Namespace IDs are any integers unique to the account.
+  "ratelimits": [
+    { "name": "UPLOAD_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    {
+      "name": "PUBLIC_LINK_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 120, "period": 60 },
+    },
+  ],
+  // Hourly sweep of storage objects whose GIF row is gone (src/features/gifs/sweep.ts).
+  "triggers": { "crons": ["17 * * * *"] },
   // Secrets (DATABASE_URL, BETTER_AUTH_SECRET) come from .dev.vars locally.
 }

@@ -30,10 +30,16 @@ The brief estimates 20 hours. The budgets below are planning targets. Confirm th
 
 ### 3. Edit, search, share and delete · 5 hours
 
-- [ ] Open the editor at `/gifs/:id` by clicking a GIF. Rename it and add or remove tags. Place search above the list, kept in `?q=`.
-- [ ] Create and copy a link per GIF. Implement [public delivery and deletion](architecture.md#share-and-delete), including the scheduled orphan sweep.
-- [ ] Add one rate limiter for uploads and public link lookups (moved from phase 2).
-- [ ] **Exit check** — Verify partial name and tag matches, literal percent and underscore, removal of the last tag and clearing search. Confirm an unshared GIF stays private. Concurrent share requests agree. Open the link anonymously, inspect the GIF response, change name and tags, then reload the same URL. Delete and verify a fresh request returns 404 even if storage deletion fails. Verify a second user cannot edit, share or delete the first user's GIF.
+- [x] Open the editor at `/gifs/:id` by clicking a GIF. Rename it and add or remove tags. Place search above the list, kept in `?q=`.
+  - Added `GET /gifs/:id` so the editor works after a refresh. The editor is a native `<dialog>`. Edits are optimistic in the lists; the dialog waits for the server and keeps the input if saving fails. Search uses `strpos`, so `%` and `_` are literal.
+- [x] Create and copy a link per GIF. Implement [public delivery and deletion](architecture.md#share-and-delete), including the scheduled orphan sweep.
+  - Added "Stop sharing" (`DELETE /gifs/:id/share-link`) and `isShared` on items. The sweep runs hourly from a Cron Trigger with a one-hour grace period; `pnpm --filter api sweep` runs it locally.
+- [x] Add one rate limiter for uploads and public link lookups (moved from phase 2).
+  - `RateLimiter` interface with Cloudflare's rate-limiting binding in production and an in-memory adapter in tests. See [rate limits](architecture.md#rate-limits) for its limits.
+- [x] **Exit check** — Verify partial name and tag matches, literal percent and underscore, removal of the last tag and clearing search. Confirm an unshared GIF stays private. Concurrent share requests agree. Open the link anonymously, inspect the GIF response, change name and tags, then reload the same URL. Delete and verify a fresh request returns 404 even if storage deletion fails. Verify a second user cannot edit, share or delete the first user's GIF.
+  - Verified with curl against `pnpm dev`: partial name and tag search, case-insensitive; `%` and `_` literal; empty search; removing the last tag; 400 for blank names and unknown fields; a random link returns 404; five parallel share requests return one URL; anonymous GET returns `image/gif` with `no-store` and `nosniff`; the link survives rename and retag; stop sharing and delete both make it 404; a second user gets 404 for edit, share, unshare, delete and get; no keys or tokens in responses; a burst returns 429 with `Retry-After`. Storage failure during delete is covered by a route test. `pnpm --filter api sweep` removed the objects left by earlier deleted test accounts.
+  - Browser check in Chrome: rename and tags from the keyboard (duplicate rejected), search in `?q=` across reloads, "Clear search", a failed save rolls back the list and keeps the input, create and copy a link, open it anonymously, stop sharing and see 404, Esc closes, keyboard-only delete with confirmation, 390 px layout, no console errors. It found and fixed two focus bugs: focus now goes to "Keep it" when deletion asks for confirmation, and back to the card when the editor closes.
+  - Note: `wrangler dev` prints request paths, so share tokens appear in the local dev log; our code never logs them.
 
 ### 4. Verify the integrated app · 4 hours
 

@@ -2,15 +2,12 @@ import pg from "pg"
 import { afterAll, describe, expect, it } from "vitest"
 import { inject } from "vitest"
 import { makeGif, padGifTo } from "../../../test/gif-fixtures"
-import { createTestApp, request, signUp } from "../../../test/helpers"
+import { createTestApp, request, signUp, uploadGif, type GifItem } from "../../../test/helpers"
 import type { FileStorage } from "../../storage/file-storage"
 import { createMemoryStorage } from "../../storage/memory-storage"
 
 const storage = createMemoryStorage()
 const app = createTestApp(storage)
-
-type TestApp = ReturnType<typeof createTestApp>
-type GifItem = { id: string; name: string; tags: string[]; sizeBytes: number; createdAt: string }
 
 describe("GIF upload and listing", () => {
   it("uploads a GIF, lists it, and serves its bytes privately", async () => {
@@ -26,6 +23,7 @@ describe("GIF upload and listing", () => {
       tags: [],
       sizeBytes: gif.length,
       createdAt: expect.any(String),
+      isShared: false,
     })
 
     const list = await request(app, "/gifs", { headers: { cookie } })
@@ -200,15 +198,3 @@ describe("storage failures", () => {
     expect(memory.objects.size).toBe(0)
   })
 })
-
-function uploadGif(
-  app: TestApp,
-  cookie: string,
-  bytes: Uint8Array,
-  filename: string,
-  headers: Record<string, string> = {},
-) {
-  const form = new FormData()
-  form.append("file", new File([bytes], filename, { type: "image/gif" }))
-  return request(app, "/gifs", { method: "POST", body: form, headers: { cookie, ...headers } })
-}

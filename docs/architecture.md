@@ -23,7 +23,7 @@ Production target: Workers Paid ($5/month), Neon free tier and R2 free tier. The
 - **One composition root per runtime.** `apps/api/src/worker.ts` is the only file that knows about Cloudflare. It reads `env`, parses `Config`, creates the adapters (database, storage, mailer) and calls `createApp(deps)`.
 - **`createApp(deps)` is runtime-agnostic.** Tests call it on Node with a test database and in-memory storage. A future `src/node.ts` could run the same app in a container with an S3 adapter without touching feature code.
 - **Interfaces live next to their callers.** `src/storage/file-storage.ts` holds the interface, and adapters are sibling files. No Cloudflare types appear outside `worker.ts` and adapter files.
-- **`FileStorage`** has three methods: `put(key, bytes, contentType)`, `get(key)` returning `{ body: ReadableStream, size }` or `null`, and `delete(keys)`, where an already missing key counts as success. `r2-storage.ts` and `memory-storage.ts` pass the same contract test (`storage.contract.test.ts`, R2 through wrangler's local platform proxy).
+- **`FileStorage`** has four methods: `put(key, bytes, contentType)`, `get(key)` returning `{ body: ReadableStream, size }` or `null`, `delete(keys)`, where an already missing key counts as success, and `list({ prefix, cursor })` returning one page of `{ key, uploadedAt }` plus the next cursor. `r2-storage.ts` and `memory-storage.ts` pass the same contract test (`storage.contract.test.ts`, R2 through wrangler's local platform proxy).
 - **Tools run only through package scripts.** wrangler, drizzle-kit, the Better Auth CLI and Docker Compose are called from scripts named by intent (`dev`, `deploy`, `db:migrate`, `db:up`, `auth:schema`). `scripts/setup.sh` and root scripts call those names.
 - **Deployment config stays at the edges.** `wrangler.jsonc` and the later `sst.config.ts` are never imported by app code.
 - **Per-request resources.** Create database clients and the Better Auth instance per request. Workers do not allow sharing I/O objects across requests.
@@ -62,9 +62,9 @@ The web app has three layers:
 | Server state | TanStack Query                                                                                                                   | In-memory cache, loading and error states, invalidation after mutations. |
 | URL state    | React Router, declarative mode                                                                                                   | Screen, search query, open GIF.                                          |
 
-- Query keys start with the user ID, for example `["user", userId, "gifs", { search }]`. Sign-out also clears the cache, so data from one account never appears in another.
+- Query keys start with the user ID: `["user", userId, "gifs", "list", { search }]` for a search and `["user", userId, "gifs", "detail", id]` for the editor. Invalidating `["user", userId, "gifs"]` refreshes both. Sign-out also clears the cache, so data from one account never appears in another.
 - Search is debounced and keeps the previous results while loading. Responses for an older query are discarded by key.
-- Uploads, edits, sharing and deletion are mutations. Each successful upload refreshes the list, so files appear as they finish. Edits are optimistic with rollback.
+- Uploads, edits, sharing and deletion are mutations. Each successful upload refreshes the list, so files appear as they finish. Edits are optimistic: every cached list and the detail entry change at once and are restored if the server refuses. The editor dialog stays open until the server answers, so a failed edit keeps its input for correction. Deletion waits for the server, after an inline confirmation.
 - The cache stays in memory only. Persisting it would keep private metadata on the device after sign-out.
 
 | Route                          | Screen                         |
@@ -80,19 +80,20 @@ Distinguish loading, empty library, no matches and request failure. The editor h
 
 ## Where code lives
 
-| Path                     | Responsibility                                                          |
-| ------------------------ | ----------------------------------------------------------------------- |
-| `apps/api/src/worker.ts` | Cloudflare composition root.                                            |
-| `apps/api/src/app.ts`    | `createApp(deps)`: middleware, error handling, routes, OpenAPI.         |
-| `apps/api/src/config.ts` | Parse and validate configuration.                                       |
-| `apps/api/src/db/`       | Drizzle client and schema. Migrations live in `apps/api/drizzle/`.      |
-| `apps/api/src/auth/`     | Better Auth setup, `/auth/*` mount, `requireUser`, `GET /me`.           |
-| `apps/api/src/features/` | One folder per feature: routes, schemas, repository, validation, tests. |
-| `apps/api/src/storage/`  | `FileStorage` interface and adapters (phase 2).                         |
-| `apps/api/src/mail/`     | `Mailer` interface and adapters (accounts phase).                       |
-| `apps/web/src/api/`      | Typed API client, error parsing, query keys, upload helper.             |
-| `apps/web/src/features/` | Auth, library, upload queue, editor and settings, with their tests.     |
-| `tests/e2e/`             | Playwright journeys and small fixtures.                                 |
+| Path                       | Responsibility                                                          |
+| -------------------------- | ----------------------------------------------------------------------- |
+| `apps/api/src/worker.ts`   | Cloudflare composition root.                                            |
+| `apps/api/src/app.ts`      | `createApp(deps)`: middleware, error handling, routes, OpenAPI.         |
+| `apps/api/src/config.ts`   | Parse and validate configuration.                                       |
+| `apps/api/src/db/`         | Drizzle client and schema. Migrations live in `apps/api/drizzle/`.      |
+| `apps/api/src/auth/`       | Better Auth setup, `/auth/*` mount, `requireUser`, `GET /me`.           |
+| `apps/api/src/features/`   | One folder per feature: routes, schemas, repository, validation, tests. |
+| `apps/api/src/storage/`    | `FileStorage` interface and adapters (phase 2).                         |
+| `apps/api/src/rate-limit/` | `RateLimiter` interface and adapters.                                   |
+| `apps/api/src/mail/`       | `Mailer` interface and adapters (accounts phase).                       |
+| `apps/web/src/api/`        | Typed API client, error parsing, query keys, upload helper.             |
+| `apps/web/src/features/`   | Auth, library, upload queue, editor and settings, with their tests.     |
+| `tests/e2e/`               | Playwright journeys and small fixtures.                                 |
 
 Use strict TypeScript in both workspaces. Map database rows to responses explicitly.
 
@@ -100,7 +101,7 @@ Use strict TypeScript in both workspaces. Map database rows to responses explici
 
 GIF routes require authentication; the share route is anonymous. `GET /health` is public and returns 200 when the database answers, 503 otherwise. Ownership comes from the authenticated user. Return 401 for missing or invalid credentials and 404 for absent or foreign resources. Errors from our routes use `{"error":{"code":"INVALID_GIF","message":"Choose a valid GIF."}}` with a stable code and a safe message. Use 400 for invalid input, 429 for rate limits and 503 for temporary storage outages. Better Auth routes use Better Auth's own error format, documented at `/auth/reference`.
 
-A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Upload and edit return the item directly. Sharing returns `{"url":"https://example.org/s/…"}`.
+A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Items also carry `isShared` (boolean); the link itself is never in an item. Upload and edit return the item directly. Sharing returns `{"url":"https://example.org/s/…"}`.
 
 Use multipart field `file` exactly once. Start with the filename stripped of path components and an empty tag list. PATCH accepts one or both of `name` and `tags`; omitted fields keep their values. Trim names and require 1–255 characters. Accept up to 20 tags of up to 50 characters each after trimming. Preserve the first spelling of case-insensitive duplicates. Reject unknown fields. Validate on the server and mirror the rules in the editor.
 
@@ -110,10 +111,12 @@ Use multipart field `file` exactly once. Start with the filename stripped of pat
 | `GET /me`                                                                                              | 200 with `{"user":{"id","email"}}`                                                                   |
 | `GET /gifs?search=cat`                                                                                 | 200 with the owner's matching items, newest first                                                    |
 | `POST /gifs`                                                                                           | One multipart file. 201 with the saved item, 413 for excess size, 415 for invalid GIF content        |
+| `GET /gifs/:id`                                                                                        | 200 with one of the owner's items (the editor after a refresh)                                       |
 | `GET /gifs/:id/content`                                                                                | 200 with private GIF bytes for the owner                                                             |
 | `PATCH /gifs/:id`                                                                                      | 200 with the updated item. An empty tag array clears tags. Blank names and unknown fields return 400 |
 | `DELETE /gifs/:id`                                                                                     | 204 once the item and its share link are inaccessible                                                |
 | `POST /gifs/:id/share-link`                                                                            | 200 with the same URL on repeated or concurrent requests                                             |
+| `DELETE /gifs/:id/share-link`                                                                          | 204; the old link returns 404 and sharing again creates a new URL                                    |
 | `GET /s/:token`                                                                                        | Anonymous 200 with `image/gif`, or 404 for an unknown or revoked link                                |
 | `GET /openapi.json`, `GET /docs`                                                                       | API description and Swagger UI                                                                       |
 
@@ -122,7 +125,7 @@ Use multipart field `file` exactly once. Start with the filename stripped of pat
 1. The drop zone highlights while files hover over the library. Dropping files and the keyboard-accessible picker feed one queue. Each entry has its own ID, so duplicate filenames work. At most three requests run at once. The queue (`features/upload/upload-queue.ts`) is a small framework-free store that React reads through `useSyncExternalStore`. It owns concurrency and per-upload abort controllers, which a reducer could not hold.
 2. The collapsible bottom sheet shows queued, uploading with percentage, processing, uploaded and failed. Finished rows stay until cleared. Client-side rejections also get a failed row. "Clear finished" removes successes and failures and keeps active work. Sign-out resets the queue.
 3. The API enforces **10,000,000 bytes per file**, including the boundary. `bodyLimit` stops larger request bodies before parsing, and the file size is checked again after parsing. It rejects missing or extra files (400), then malformed or truncated GIFs and disguised formats (415) with a structural parser (`validate-gif.ts`) that walks every block without decoding pixels. It allows at most 8192 px per side and 10,000 frames. Names and MIME headers are untrusted.
-4. The API writes the bytes to storage under an opaque key (`gifs/<random UUID>`), then saves metadata. A storage failure returns 503 `STORAGE_UNAVAILABLE`. If the insert fails, it deletes the object. A scheduled sweep (phase 3) removes objects with no row.
+4. The API writes the bytes to storage under an opaque key (`gifs/<random UUID>`), then saves metadata. A storage failure returns 503 `STORAGE_UNAVAILABLE`. If the insert fails, it deletes the object. A scheduled sweep removes objects with no row.
 5. The API returns the saved item and the client refreshes the current search. Private bytes are served with `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`. The SPA shows them with a plain `<img src="{API}/gifs/:id/content">`: web and API are same-site (localhost, or subdomains of one domain in production), so the browser sends the session cookie with the image request. Bearer clients send their header. No blobs or object URLs to manage.
 
 ## Data and access
@@ -135,6 +138,19 @@ Search scopes by owner first, then tests whether the lowercased input occurs in 
 
 On the first share request, generate 32 cryptographically random bytes encoded as URL-safe text. Set the token atomically if absent and return the stored value. Build links from the configured public origin. Editing metadata leaves the key and token intact.
 
-Every public request resolves the token against live metadata. The API streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Never log the token. Phase 3 adds one small rate limiter shared by uploads and public lookups.
+Every public request resolves the token against live metadata. The API streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Never log the token. "Stop sharing" clears the token; sharing again generates a new one.
 
-Deleting removes the owner-scoped row first, so the link fails immediately, even if storage is down. The API then deletes the object as a best effort. The scheduled sweep removes any object left behind. An already missing object counts as success. Account deletion follows the same path through the cascade.
+Deleting removes the owner-scoped row first, so the link fails immediately, even if storage is down. The API then deletes the object as a best effort. An already missing object counts as success. Account deletion follows the same path through the cascade.
+
+**Orphan sweep.** A Cron Trigger (`17 * * * *` in `wrangler.jsonc`) calls the Worker's `scheduled` handler, which runs `sweepOrphanedObjects` (`features/gifs/sweep.ts`). It pages through objects under `gifs/`, skips any younger than one hour (an upload stores bytes a moment before its row exists), asks the repository which keys still have rows and deletes the rest. Locally, `pnpm --filter api sweep` triggers it against `pnpm dev`.
+
+## Rate limits
+
+`RateLimiter` (`src/rate-limit/`) has one method, `limit(key)`, and `rateLimit(name, keyOf)` applies it to a route, returning 429 `RATE_LIMITED` with `Retry-After: 60`.
+
+| Limit         | Key                | Production setting                     |
+| ------------- | ------------------ | -------------------------------------- |
+| `uploads`     | Signed-in user ID  | 60 per minute (`UPLOAD_LIMITER`)       |
+| `publicLinks` | `cf-connecting-ip` | 120 per minute (`PUBLIC_LINK_LIMITER`) |
+
+In production the adapter is Cloudflare's rate-limiting binding, configured in `wrangler.jsonc` and simulated by `wrangler dev`. It counts per Cloudflare location and agrees only eventually, and windows are 10 or 60 seconds: good for abuse protection, not for exact quotas. Tests use an in-memory adapter. A Postgres or Durable Object adapter can replace it without touching routes. Better Auth rate-limits `/auth/*` separately.

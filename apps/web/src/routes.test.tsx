@@ -9,6 +9,11 @@ import { AppRoutes } from "./routes"
 vi.mock("./features/auth/auth-client", () => import("../test/auth-client-mock"))
 vi.mock("./api/gifs", () => ({
   useGifs: () => ({ data: [], isPending: false, error: null, refetch: vi.fn() }),
+  useGif: (_userId: string, id: string) => ({
+    data: { id, name: "party.gif", tags: [], sizeBytes: 1, createdAt: "", isShared: false },
+    isPending: false,
+    error: null,
+  }),
   gifContentUrl: (id: string) => id,
 }))
 
@@ -58,6 +63,14 @@ describe("routes", () => {
 
     expect(authClient.signOut).toHaveBeenCalled()
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
+  })
+
+  it("opens the editor over the library at /gifs/:id", () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    renderAt("/gifs/7f1c0c3e-0000-4000-8000-000000000001")
+    expect(screen.getByRole("dialog", { name: "Edit GIF" })).toBeInTheDocument()
+    expect(screen.getByLabelText("Name")).toHaveValue("party.gif")
+    expect(screen.getByText("ada@example.com")).toBeInTheDocument()
   })
 
   it("shows a not-found page for unknown paths", () => {

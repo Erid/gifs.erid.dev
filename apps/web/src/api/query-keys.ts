@@ -4,6 +4,10 @@
  */
 export const queryKeys = {
   user: (userId: string) => ["user", userId] as const,
-  /** All GIF queries for a user; invalidating this refreshes every list. */
+  /** All GIF queries for a user; invalidating this refreshes every list and detail. */
   gifs: (userId: string) => ["user", userId, "gifs"] as const,
+  /** One search result. An empty search is the whole library. */
+  gifList: (userId: string, search: string) =>
+    [...queryKeys.gifs(userId), "list", { search }] as const,
+  gif: (userId: string, id: string) => [...queryKeys.gifs(userId), "detail", id] as const,
 }

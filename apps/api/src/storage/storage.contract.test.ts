@@ -39,4 +39,25 @@ describe.each(adapters)("%s storage", (_, create) => {
 
     expect(await storage.get("gifs/b")).toBeNull()
   })
+
+  it("lists objects under a prefix, page by page", async () => {
+    const storage = await create()
+    const before = Date.now() - 60_000
+    for (const key of ["list/a", "list/b", "list/c", "other/d"]) {
+      await storage.put(key, Uint8Array.from([1]), "image/gif")
+    }
+
+    const keys: string[] = []
+    let cursor: string | undefined
+    do {
+      const page = await storage.list({ prefix: "list/", cursor })
+      for (const object of page.objects) {
+        keys.push(object.key)
+        expect(object.uploadedAt.getTime()).toBeGreaterThan(before)
+      }
+      cursor = page.cursor
+    } while (cursor)
+
+    expect(keys.sort()).toEqual(["list/a", "list/b", "list/c"])
+  })
 })

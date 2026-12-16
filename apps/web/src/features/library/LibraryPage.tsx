@@ -1,4 +1,5 @@
-import { useId, useRef } from "react"
+import { useRef } from "react"
+import { Outlet, useSearchParams } from "react-router"
 import { useGifs } from "../../api/gifs"
 import { useCurrentUser } from "../auth/use-current-user"
 import { useSignOut } from "../auth/use-sign-out"
@@ -6,8 +7,12 @@ import { UploadSheet } from "../upload/UploadSheet"
 import { useUploadQueue } from "../upload/use-upload-queue"
 import { DropZone } from "./DropZone"
 import { GifGrid } from "./GifGrid"
+import { SearchBox } from "./SearchBox"
 
-/** The signed-in user's GIF library. Keyed by user, so switching accounts starts fresh. */
+/**
+ * The signed-in user's GIF library. Keyed by user, so switching accounts starts fresh. The editor
+ * route renders into the `<Outlet />` as a dialog over it.
+ */
 export function LibraryPage() {
   const user = useCurrentUser()
   return <Library key={user.id} userId={user.id} email={user.email} />
@@ -15,9 +20,10 @@ export function LibraryPage() {
 
 function Library({ userId, email }: { userId: string; email: string }) {
   const signOut = useSignOut()
-  const gifs = useGifs(userId)
+  const [params, setParams] = useSearchParams()
+  const search = params.get("q")?.trim() ?? ""
+  const gifs = useGifs(userId, search)
   const uploads = useUploadQueue(userId)
-  const searchId = useId()
   const fileInput = useRef<HTMLInputElement>(null)
 
   return (
@@ -41,16 +47,7 @@ function Library({ userId, email }: { userId: string; email: string }) {
       <DropZone onFiles={uploads.addFiles}>
         <main className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-40">
           <div className="flex gap-3">
-            <label htmlFor={searchId} className="sr-only">
-              Search by name or tag
-            </label>
-            <input
-              id={searchId}
-              type="search"
-              placeholder="Search by name or tag"
-              disabled
-              className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
-            />
+            <SearchBox />
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
@@ -77,11 +74,15 @@ function Library({ userId, email }: { userId: string; email: string }) {
             isPending={gifs.isPending}
             error={gifs.error}
             onRetry={() => void gifs.refetch()}
+            search={search}
+            isUpdating={gifs.isPlaceholderData}
+            onClearSearch={() => setParams({}, { replace: true })}
           />
         </main>
       </DropZone>
 
       <UploadSheet entries={uploads.entries} onClearFinished={uploads.clearFinished} />
+      <Outlet />
     </div>
   )
 }

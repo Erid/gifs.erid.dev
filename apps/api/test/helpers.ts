@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto"
 import { inject } from "vitest"
 import { createApp } from "../src/app"
 import type { Config } from "../src/config"
+import { createMemoryRateLimiter } from "../src/rate-limit/memory-rate-limiter"
+import type { RateLimiters } from "../src/rate-limit/rate-limiter"
 import type { FileStorage } from "../src/storage/file-storage"
 import { createMemoryStorage } from "../src/storage/memory-storage"
 
@@ -12,11 +14,33 @@ export const testConfig: Config = {
   publicOrigin: "http://localhost:8787",
 }
 
-export function createTestApp(storage: FileStorage = createMemoryStorage()) {
-  return createApp({ config: testConfig, storage })
+/** Limits high enough that only tests about rate limiting ever reach them. */
+const generousLimits = () => ({
+  uploads: createMemoryRateLimiter({ limit: 1000 }),
+  publicLinks: createMemoryRateLimiter({ limit: 1000 }),
+})
+
+export function createTestApp(
+  storage: FileStorage = createMemoryStorage(),
+  rateLimiters: Partial<RateLimiters> = {},
+) {
+  return createApp({
+    config: testConfig,
+    storage,
+    rateLimiters: { ...generousLimits(), ...rateLimiters },
+  })
 }
 
 type TestApp = ReturnType<typeof createTestApp>
+
+export type GifItem = {
+  id: string
+  name: string
+  tags: string[]
+  sizeBytes: number
+  createdAt: string
+  isShared: boolean
+}
 
 /** A unique address per call, so tests never collide on the unique email constraint. */
 export function uniqueEmail(): string {
@@ -47,6 +71,19 @@ export async function signUp(app: TestApp, email = uniqueEmail(), password = "co
     cookie: sessionCookie(response),
     token: response.headers.get("set-auth-token"),
   }
+}
+
+/** Uploads one GIF as multipart, the way the web app does. */
+export function uploadGif(
+  app: TestApp,
+  cookie: string,
+  bytes: Uint8Array,
+  filename: string,
+  headers: Record<string, string> = {},
+) {
+  const form = new FormData()
+  form.append("file", new File([bytes], filename, { type: "image/gif" }))
+  return request(app, "/gifs", { method: "POST", body: form, headers: { cookie, ...headers } })
 }
 
 function randomIp(): string {

@@ -13,5 +13,12 @@ export function createR2Storage(bucket: R2Bucket): FileStorage {
     async delete(keys) {
       if (keys.length > 0) await bucket.delete(keys)
     },
+    async list({ prefix, cursor }) {
+      const page = await bucket.list({ prefix, cursor })
+      return {
+        objects: page.objects.map((object) => ({ key: object.key, uploadedAt: object.uploaded })),
+        cursor: page.truncated ? page.cursor : undefined,
+      }
+    },
   }
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router"
 import { AuthPage } from "./features/auth/AuthPage"
 import { useSessionStatus } from "./features/auth/use-session-status"
+import { GifEditor } from "./features/editor/GifEditor"
 import { LibraryPage } from "./features/library/LibraryPage"
 
 /** Every screen in the app. Public share links are served by the API, not here. */
@@ -17,7 +18,9 @@ export function AppRoutes() {
         }
       />
       <Route element={<RequireSession />}>
-        <Route index element={<LibraryPage />} />
+        <Route path="/" element={<LibraryPage />}>
+          <Route path="gifs/:id" element={<GifEditor />} />
+        </Route>
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

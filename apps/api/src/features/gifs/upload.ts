@@ -1,10 +1,12 @@
 import type { FileStorage } from "../../storage/file-storage"
 import { AppError } from "../../http/errors"
+import { NAME_MAX_LENGTH } from "./metadata"
 import type { GifRepository } from "./repository"
 import type { GifRow } from "./schema"
 import { MAX_GIF_BYTES, validateGif } from "./validate-gif"
 
-export const NAME_MAX_LENGTH = 255
+/** Every GIF object lives under this prefix, so the sweep never touches anything else. */
+export const STORAGE_KEY_PREFIX = "gifs/"
 
 /**
  * Validates an uploaded file, stores its bytes and records it for the owner. Bytes are stored
@@ -25,7 +27,7 @@ export async function saveUploadedGif(
     throw new AppError(415, "INVALID_GIF", `Choose a valid GIF. ${check.reason}`)
   }
 
-  const storageKey = `gifs/${crypto.randomUUID()}`
+  const storageKey = `${STORAGE_KEY_PREFIX}${crypto.randomUUID()}`
   try {
     await storage.put(storageKey, bytes, "image/gif")
   } catch (error) {
