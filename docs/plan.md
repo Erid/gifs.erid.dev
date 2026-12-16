@@ -94,8 +94,8 @@ Comes after the deploy, so it ends with a release: production sends mail through
   - Signed-in devices are named from the user agent ("Chrome on macOS"). The story checks lightened the dark destructive colour for contrast.
 - [x] Add `admin:grant <email>` to bootstrap the first admin. Admin endpoints stay API-only.
   - `pnpm admin:grant [--production] <email>`; `--production` reads `apps/api/.prod.vars` only. The role applies to existing sessions at once.
-- [ ] **Production mail.** `MAIL_FROM` in `env.production`, `RESEND_API_KEY` as a Worker secret set by `pnpm release:bootstrap`; `pnpm release` refuses to deploy without it. The sending domain is verified in Resend with DNS records in the `erid.dev` zone.
-- [ ] **Exit check** — Locally: verify an account and reset a password through the Mailpit inbox, change the username and see it in the header. Delete an account and verify its GIFs and links are gone. A non-admin gets 403 from admin endpoints. In production: verification and reset mail arrive through Resend, and a deleted account's link returns 404.
+- [x] **Production mail.** `MAIL_FROM` in `env.production`, `RESEND_API_KEY` as a Worker secret set by `pnpm release:bootstrap`; `pnpm release` refuses to deploy without it. The sending domain is verified in Resend with DNS records in the `erid.dev` zone.
+- [x] **Exit check** — Locally: verify an account and reset a password through the Mailpit inbox, change the username and see it in the header. Delete an account and verify its GIFs and links are gone. A non-admin gets 403 from admin endpoints. In production: verification and reset mail arrive through Resend, and a deleted account's link returns 404.
 
 ### 8. Deploy with wrangler (optional) · 2 hours
 
