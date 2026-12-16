@@ -48,10 +48,10 @@ export function SessionsSection({ userId }: { userId: string }) {
                       <Badge variant="secondary">This device</Badge>
                     )}
                   </p>
+                  {/* No IP address: Better Auth stores IPv6 masked to its network, which reads as
+                      noise, and the device and time are enough to recognise a session. */}
                   <p className="truncate text-xs text-muted-foreground">
-                    {[session.ipAddress, `Last active ${formatWhen(session.updatedAt)}`]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    Last active {formatWhen(session.updatedAt)}
                   </p>
                 </div>
                 {session.token !== currentToken && (

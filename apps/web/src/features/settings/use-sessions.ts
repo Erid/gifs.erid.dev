@@ -7,7 +7,6 @@ export type DeviceSession = {
   id: string
   token: string
   userAgent?: string | null
-  ipAddress?: string | null
   createdAt: Date | string
   updatedAt: Date | string
 }

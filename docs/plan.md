@@ -84,11 +84,16 @@ Comes before Accounts so the account screens are built once with the final compo
 
 Comes after the deploy, so it ends with a release: production sends mail through Resend.
 
-- [ ] **Mail.** A `Mailer` interface with Mailpit (local, E2E and CI, in Compose), Resend (production) and in-memory (tests) adapters. `db:up`/`db:down` become `services:up`/`services:down`. Adapters never log message bodies or keys.
-- [ ] **Reset, verification and deletion.** Forgot/reset password and email verification through Better Auth. Verification is soft: unverified users can use the app and see a banner to resend the email. Mail is sent in the background, so response times don't reveal whether an account exists. Account deletion needs the password, removes GIF rows by cascade and leaves objects to the sweep.
-- [ ] **Usernames.** Better Auth's `username` plugin: unique, case-insensitive, chosen at sign-up and changeable in settings. The UI shows the username instead of the email; accounts without one show the part of the email before the "@". Sign-in stays email-only. Additive migration.
-- [ ] Add `/settings`: username, change password (revoking other sessions), list and revoke sessions, delete account with password confirmation.
-- [ ] Add `admin:grant <email>` to bootstrap the first admin. Admin endpoints stay API-only.
+- [x] **Mail.** A `Mailer` interface with Mailpit (local, E2E and CI, in Compose), Resend (production) and in-memory (tests) adapters. `db:up`/`db:down` become `services:up`/`services:down`. Adapters never log message bodies or keys.
+  - Mailpit v1.34.1 in Compose and as a CI service. `MAILPIT_URL` and `MAIL_FROM` are plain Worker vars; `RESEND_API_KEY` is a production secret that `wrangler deploy` itself requires (`secrets.required`), which also generates Env types without `.dev.vars`, so CI typechecks. `pnpm e2e` stops early without Mailpit and deletes its own mail afterwards.
+- [x] **Reset, verification and deletion.** Forgot/reset password and email verification through Better Auth. Verification is soft: unverified users can use the app and see a banner to resend the email. Mail is sent in the background, so response times don't reveal whether an account exists. Account deletion needs the password, removes GIF rows by cascade and leaves objects to the sweep.
+  - Links are built on the server. Mail goes out through `waitUntil`; a reset request for a real and an unknown address took 19 ms and 16 ms against `wrangler dev`. Better Auth accepts a recent session instead of the password for deletion, so a `before` hook requires the password.
+- [x] **Usernames.** Better Auth's `username` plugin: unique, case-insensitive, chosen at sign-up and changeable in settings. The UI shows the username instead of the email; accounts without one show the part of the email before the "@". Sign-in stays email-only. Additive migration.
+  - Migration `0003_usernames`. Sign-up requires one (`USERNAME_REQUIRED`); a rename sending only `username` also updates `displayUsername`. `GET /me` returns `username` and `displayName`, the fallback applied on the server. Better Auth's required `name` column stays unused.
+- [x] Add `/settings`: username, change password (revoking other sessions), list and revoke sessions, delete account with password confirmation.
+  - Signed-in devices are named from the user agent ("Chrome on macOS"). The story checks lightened the dark destructive colour for contrast.
+- [x] Add `admin:grant <email>` to bootstrap the first admin. Admin endpoints stay API-only.
+  - `pnpm admin:grant [--production] <email>`; `--production` reads `apps/api/.prod.vars` only. The role applies to existing sessions at once.
 - [ ] **Production mail.** `MAIL_FROM` in `env.production`, `RESEND_API_KEY` as a Worker secret set by `pnpm release:bootstrap`; `pnpm release` refuses to deploy without it. The sending domain is verified in Resend with DNS records in the `erid.dev` zone.
 - [ ] **Exit check** — Locally: verify an account and reset a password through the Mailpit inbox, change the username and see it in the header. Delete an account and verify its GIFs and links are gone. A non-admin gets 403 from admin endpoints. In production: verification and reset mail arrive through Resend, and a deleted account's link returns 404.
 

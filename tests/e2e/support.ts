@@ -12,11 +12,13 @@ export function sample(fixture: string, name = fixture): SampleFile {
   return { name, mimeType: "image/gif", buffer }
 }
 
+export type Account = { email: string; username: string; password: string }
+
 /**
  * Creates a fresh account through the sign-in page and waits for the library. Better Auth allows
  * three sign-ups per 10 seconds from one address, so a refusal waits and tries again.
  */
-export async function signUp(page: Page): Promise<void> {
+export async function signUp(page: Page): Promise<Account> {
   const email = `e2e-${crypto.randomUUID()}@example.test`
   const password = `pw-${crypto.randomUUID()}`
   const username = `e2e_${crypto.randomUUID().slice(0, 8)}`
@@ -32,10 +34,25 @@ export async function signUp(page: Page): Promise<void> {
     const accountMenu = page.getByRole("button", { name: `Account menu for ${username}` })
     const limited = page.getByRole("alert").filter({ hasText: /too many requests/i })
     await expect(accountMenu.or(limited)).toBeVisible()
-    if (await accountMenu.isVisible()) return
+    if (await accountMenu.isVisible()) return { email, username, password }
     if (attempt === 3) throw new Error("Sign-up stayed rate-limited.")
     await page.waitForTimeout(10_000)
   }
+}
+
+/** Signs in through the sign-in page and waits for the library. */
+export async function signIn(page: Page, { email, password }: Account): Promise<void> {
+  await page.goto("/sign-in")
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Password", { exact: true }).fill(password)
+  await page.getByRole("button", { name: "Sign in", exact: true }).click()
+  await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible()
+}
+
+/** Opens an item of the account menu in the header. */
+export async function openAccountMenuItem(page: Page, item: "Settings" | "Sign out") {
+  await page.getByRole("button", { name: /Account menu/ }).click()
+  await page.getByRole("menuitem", { name: item }).click()
 }
 
 /** Uploads through the hidden file input, the path the "Upload GIFs" button opens. */

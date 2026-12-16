@@ -9,9 +9,13 @@ import { join } from "node:path"
 import { createThrowawayDatabase } from "../../apps/api/test/throwaway-database.ts"
 
 const repoRoot = join(import.meta.dirname, "../..")
+// The Compose inbox locally; CI points MAILPIT_URL at its service.
+const mailpitUrl = process.env.MAILPIT_URL ?? "http://127.0.0.1:8025"
 
 // Ctrl+C reaches Playwright too; stay alive until it exits so cleanup still runs.
 process.on("SIGINT", () => {})
+
+await requireMailpit()
 
 const exitCode = await runWithIsolatedData(process.argv.slice(2))
 
@@ -32,13 +36,32 @@ async function runWithIsolatedData(args: string[]): Promise<number> {
       E2E_DATABASE_URL: database.url,
       E2E_AUTH_SECRET: randomBytes(32).toString("base64url"),
       E2E_STORAGE_DIR: storageDir,
-      // The Compose inbox locally; CI points MAILPIT_URL at its service.
-      E2E_MAILPIT_URL: process.env.MAILPIT_URL ?? "http://127.0.0.1:8025",
+      E2E_MAILPIT_URL: mailpitUrl,
     })
   } finally {
     await database.drop()
     await rm(storageDir, { recursive: true, force: true })
+    await deleteTestMail()
   }
+}
+
+/** Account journeys read their email from Mailpit; fail before starting anything without it. */
+async function requireMailpit() {
+  try {
+    const response = await fetch(new URL("/readyz", mailpitUrl))
+    if (response.ok) return
+  } catch {
+    // Reported below.
+  }
+  console.error(`Mailpit isn't reachable at ${mailpitUrl}. Start it with \`pnpm services:up\`.`)
+  process.exit(1)
+}
+
+/** Removes the journeys' mail (every E2E account is `e2e-…@example.test`), keeping any other. */
+async function deleteTestMail() {
+  const search = new URL("/api/v1/search", mailpitUrl)
+  search.searchParams.set("query", "to:e2e-")
+  await fetch(search, { method: "DELETE" }).catch(() => {})
 }
 
 function runPlaywright(args: string[], env: Record<string, string>): Promise<number> {

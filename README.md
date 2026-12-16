@@ -4,7 +4,7 @@ A private GIF library with opt-in public links. Sign in with email and password,
 
 **Live at https://gifs.erid.dev** (API at https://api.gifs.erid.dev).
 
-**Status — phase 8.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed with one command. The [delivery plan](docs/plan.md) lists what comes next.
+**Status — phase 7.** Accounts with usernames, email confirmation, password reset by email and a settings page (username, password, signed-in devices, account deletion); private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally, with account email caught by a local Mailpit inbox. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed with one command. The [delivery plan](docs/plan.md) lists what comes next.
 
 ## Run it locally
 
@@ -23,7 +23,7 @@ pnpm run setup   # creates apps/api/.dev.vars, starts Postgres and Mailpit, appl
 pnpm dev         # API on http://localhost:8787, web app on http://localhost:5173
 ```
 
-Open http://localhost:5173 and create an account. No hosted services, cloud credentials or email inbox are needed.
+Open http://localhost:5173 and create an account. No hosted services or cloud credentials are needed: account email (confirmation and password reset links) goes to the local Mailpit inbox at http://localhost:8025.
 
 | URL                                  | What it is                                          |
 | ------------------------------------ | --------------------------------------------------- |
@@ -98,7 +98,7 @@ Both apps run on Cloudflare Workers: the web app as static assets, the API with 
 
 - The UI was built from scratch to the brief's layout instead of starting from the sample mockup.
 - "10 MB" is enforced as 10,000,000 bytes, the stricter reading.
-- Email verification and password reset are not part of the brief. They are planned as an optional later phase.
+- Usernames, email confirmation, password reset and the settings page go beyond the brief. Confirmation is soft: unconfirmed accounts work normally and see a banner. The interface shows usernames, never email addresses, except to their owner in Settings.
 
 ## Review the design
 
@@ -115,6 +115,7 @@ Both apps run on Cloudflare Workers: the web app as static assets, the API with 
 2. Click one GIF, rename it and add a unique tag. Use the search bar above the list to find part of its name, then part of the tag. Remove the tag and check the result disappears. Clear the search.
 3. Create a link and open it in a private window. Rename the GIF and change its tags. Reload the same link and check that the page shows the new name.
 4. Register a second account in a separate browser session. Its library starts empty. The public link still works.
-5. Switch to the dark theme from the account menu and reload. Delete the original GIF as its owner, then press Undo in the toast: it comes back. Delete it again and wait for the toast to close. Reload the shared URL: it shows a "This link doesn’t work anymore" page with HTTP 404.
+5. Open http://localhost:8025 and follow the "Confirm your GIF Share email" link: the library confirms it and the banner goes. Sign out, choose "Forgot password?", and set a new password from the emailed link. In Settings, change the username and see the header follow.
+6. Switch to the dark theme from the account menu and reload. Delete the original GIF as its owner, then press Undo in the toast: it comes back. Delete it again and wait for the toast to close. Reload the shared URL: it shows a "This link doesn’t work anymore" page with HTTP 404.
 
-Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps.
+Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps, and also deletes an account from Settings and checks its links stop working.
