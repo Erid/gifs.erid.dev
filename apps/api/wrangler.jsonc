@@ -24,4 +24,38 @@
   // Hourly sweep of storage objects whose GIF row is gone (src/features/gifs/sweep.ts).
   "triggers": { "crons": ["17 * * * *"] },
   // Secrets (DATABASE_URL, BETTER_AUTH_SECRET) come from .dev.vars locally.
+
+  // Production at https://api.gifs.erid.dev, deployed with `pnpm release` (docs/deploy.md).
+  // The top-level values above stay the local ones, so `pnpm dev`, E2E and CI ignore this block.
+  // Wrangler does not inherit vars or bindings into an environment, so they are repeated here.
+  "env": {
+    "production": {
+      "name": "gif-share-api",
+      "routes": [{ "pattern": "api.gifs.erid.dev", "custom_domain": true }],
+      // Run the Worker near the database rather than near each visitor.
+      "placement": { "mode": "smart" },
+      "vars": {
+        "WEB_ORIGIN": "https://gifs.erid.dev",
+        "PUBLIC_ORIGIN": "https://api.gifs.erid.dev",
+      },
+      "r2_buckets": [{ "binding": "GIFS", "bucket_name": "gif-share-gifs" }],
+      "ratelimits": [
+        {
+          "name": "UPLOAD_LIMITER",
+          "namespace_id": "1001",
+          "simple": { "limit": 60, "period": 60 },
+        },
+        {
+          "name": "PUBLIC_LINK_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 120, "period": 60 },
+        },
+      ],
+      // Pooled connections to Neon, config `gif-share-db` created by `pnpm release:bootstrap`.
+      // worker.ts prefers this over DATABASE_URL; BETTER_AUTH_SECRET is a Worker secret.
+      // Query caching is disabled on the config, so reads after a write are never stale.
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "7e4eed3de56d46edab31a7c68c094ccd" }],
+      "triggers": { "crons": ["17 * * * *"] },
+    },
+  },
 }

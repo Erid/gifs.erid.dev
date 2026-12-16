@@ -1,0 +1,10 @@
+// Production hosting for the SPA at https://gifs.erid.dev, deployed by `pnpm release`.
+// Assets only, no Worker script: Cloudflare serves dist/ and answers unknown paths with
+// index.html so client-side routes such as /gifs/:id survive a refresh.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gif-share-web",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "routes": [{ "pattern": "gifs.erid.dev", "custom_domain": true }],
+}

@@ -11,7 +11,8 @@
     "test": "vitest run --project unit",
     "ui:add": "shadcn add",
     "test:stories": "vitest run --project 'stories-*'",
-    "storybook": "storybook dev --port 6006 --no-open"
+    "storybook": "storybook dev --port 6006 --no-open",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -47,6 +48,7 @@
     "storybook": "11.0.5",
     "tailwindcss": "4.3.5",
     "vite": "8.4.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
   }
 }

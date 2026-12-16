@@ -1,0 +1,60 @@
+#!/bin/sh
+# Deploys the committed revision to https://gifs.erid.dev (web) and https://api.gifs.erid.dev (API).
+# Run the one-time setup in docs/deploy.md first. Stops at the first failing step.
+set -eu
+
+cd "$(dirname "$0")/.."
+
+WEB_URL=https://gifs.erid.dev
+API_URL=https://api.gifs.erid.dev
+. scripts/prod-vars.sh
+
+main() {
+  require_clean_tree
+  require_hyperdrive_id
+  database_url=$(read_database_url)
+
+  echo "Releasing $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
+  step "Running checks" pnpm check
+  # Migrations go first, so new code never meets an old schema. Keep them additive (docs/deploy.md).
+  step "Migrating the production database" env DATABASE_URL="$database_url" pnpm db:migrate
+  # `run` is required: a bare `pnpm deploy` is pnpm's own command, not the package script.
+  step "Deploying the API" pnpm --filter api run deploy
+  step "Building the web app" pnpm --filter web build
+  step "Deploying the web app" pnpm --filter web run deploy
+  step "Checking the API" curl_quietly "$API_URL/health"
+  step "Checking the web app" check_web_app
+  echo
+  echo "Released. Open $WEB_URL"
+}
+
+require_clean_tree() {
+  if [ -n "$(git status --porcelain)" ]; then
+    fail "Commit or stash your changes first, so the release matches a known revision."
+  fi
+}
+
+require_hyperdrive_id() {
+  if grep -q '00000000000000000000000000000000' apps/api/wrangler.jsonc; then
+    fail "Paste the Hyperdrive ID from 'pnpm release:bootstrap' into apps/api/wrangler.jsonc."
+  fi
+}
+
+step() {
+  label=$1
+  shift
+  echo
+  echo "==> $label"
+  "$@"
+}
+
+# New custom domains can take a minute to get their certificate, so retry briefly.
+curl_quietly() {
+  curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "$1"
+}
+
+check_web_app() {
+  curl_quietly "$WEB_URL/" | grep -q '<div id="root">' || fail "$WEB_URL/ did not return the app."
+}
+
+main "$@"

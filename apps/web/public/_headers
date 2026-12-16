@@ -1,0 +1,6 @@
+# Response headers for the deployed SPA (Cloudflare Workers static assets).
+# No Content-Security-Policy yet: the inline theme script in index.html would need its hash.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY

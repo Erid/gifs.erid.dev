@@ -1,5 +1,5 @@
 import { createApp } from "./app"
-import { parseConfig } from "./config"
+import { type Config, parseConfig } from "./config"
 import { createDb } from "./db/client"
 import { createGifRepository } from "./features/gifs/repository"
 import { sweepOrphanedObjects } from "./features/gifs/sweep"
@@ -13,7 +13,7 @@ let app: ReturnType<typeof createApp> | undefined
 export default {
   fetch(request, env, ctx) {
     app ??= createApp({
-      config: parseConfig(env),
+      config: readConfig(env),
       storage: createR2Storage(env.GIFS),
       rateLimiters: {
         uploads: createCloudflareRateLimiter(env.UPLOAD_LIMITER),
@@ -29,8 +29,16 @@ export default {
   },
 } satisfies ExportedHandler<Env>
 
+/**
+ * Production reaches Neon through the Hyperdrive binding (wrangler.jsonc, env.production).
+ * Locally there is no binding, and DATABASE_URL comes from .dev.vars.
+ */
+function readConfig(env: Env): Config {
+  return parseConfig({ ...env, DATABASE_URL: env.HYPERDRIVE?.connectionString ?? env.DATABASE_URL })
+}
+
 async function runSweep(env: Env, now: Date) {
-  const { db, close } = createDb(parseConfig(env).databaseUrl)
+  const { db, close } = createDb(readConfig(env).databaseUrl)
   try {
     const result = await sweepOrphanedObjects({
       repository: createGifRepository(db),
