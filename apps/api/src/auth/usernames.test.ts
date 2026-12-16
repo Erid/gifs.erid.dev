@@ -1,6 +1,13 @@
-import { randomBytes } from "node:crypto"
+import pg from "pg"
 import { describe, expect, it } from "vitest"
-import { createTestApp, request, signUp, uniqueEmail } from "../../test/helpers"
+import {
+  createTestApp,
+  request,
+  signUp,
+  testConfig,
+  uniqueEmail,
+  uniqueUsername as uniqueName,
+} from "../../test/helpers"
 
 const app = createTestApp()
 
@@ -58,8 +65,18 @@ describe("usernames", () => {
     })
   })
 
-  it("leaves accounts without a username working", async () => {
-    const { cookie } = await signUp(app)
+  it("requires a username for new accounts", async () => {
+    const response = await request(app, "/auth/sign-up/email", {
+      method: "POST",
+      body: JSON.stringify({ email: uniqueEmail(), password: "correct-horse-1", name: "" }),
+    })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ code: "USERNAME_REQUIRED" })
+  })
+
+  it("leaves accounts from before usernames working", async () => {
+    const { email, cookie } = await signUp(app)
+    await clearUsername(email)
     expect(await sessionUser(cookie)).toMatchObject({ username: null, displayUsername: null })
 
     const renamed = uniqueName()
@@ -77,11 +94,6 @@ describe("usernames", () => {
     expect(response.status).toBe(404)
   })
 })
-
-/** Letters and digits only, unique per call, within the 30-character limit. */
-function uniqueName(): string {
-  return `u${randomBytes(6).toString("hex")}`
-}
 
 async function signUpWithUsername(username: string) {
   const email = uniqueEmail()
@@ -116,4 +128,18 @@ function updateUsername(cookie: string, username: string) {
     headers: { cookie },
     body: JSON.stringify({ username }),
   })
+}
+
+/** Turns an account into one created before usernames existed. */
+async function clearUsername(email: string) {
+  const client = new pg.Client({ connectionString: testConfig.databaseUrl })
+  await client.connect()
+  try {
+    await client.query(
+      `update "user" set username = null, display_username = null where email = $1`,
+      [email],
+    )
+  } finally {
+    await client.end()
+  }
 }

@@ -64,4 +64,9 @@ export const sampleGifs: GifItem[] = [
 ]
 
 /** The account the stories are signed in as. */
-export const sampleUser = { id: "user-1", email: "ada@example.com" }
+export const sampleUser = {
+  id: "user-1",
+  email: "ada@example.com",
+  username: "ada.l",
+  displayUsername: "Ada.L",
+}

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { inject } from "vitest"
 import { createApp } from "../src/app"
 import type { Config } from "../src/config"
@@ -52,6 +52,11 @@ export function uniqueEmail(): string {
   return `user-${randomUUID()}@example.com`
 }
 
+/** Letters and digits only, unique per call, within the 30-character limit. */
+export function uniqueUsername(): string {
+  return `u${randomBytes(6).toString("hex")}`
+}
+
 /**
  * Calls the app like a browser on the web origin would. Each call gets its own client address
  * unless one is given, so auth rate limits only apply where a test opts in.
@@ -64,15 +69,21 @@ export function request(app: TestApp, path: string, init: RequestInit = {}) {
   return app.request(path, { ...init, headers })
 }
 
-export async function signUp(app: TestApp, email = uniqueEmail(), password = "correct-horse-1") {
+export async function signUp(
+  app: TestApp,
+  email = uniqueEmail(),
+  password = "correct-horse-1",
+  username = uniqueUsername(),
+) {
   const response = await request(app, "/auth/sign-up/email", {
     method: "POST",
-    body: JSON.stringify({ email, password, name: "" }),
+    body: JSON.stringify({ email, password, name: "", username }),
   })
   return {
     response,
     email,
     password,
+    username,
     cookie: sessionCookie(response),
     token: response.headers.get("set-auth-token"),
   }

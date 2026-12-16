@@ -19,14 +19,17 @@ export function sample(fixture: string, name = fixture): SampleFile {
 export async function signUp(page: Page): Promise<void> {
   const email = `e2e-${crypto.randomUUID()}@example.test`
   const password = `pw-${crypto.randomUUID()}`
+  const username = `e2e_${crypto.randomUUID().slice(0, 8)}`
   await page.goto("/sign-in")
   await page.getByRole("button", { name: "Create an account" }).click()
   await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Username").fill(username)
   await page.getByLabel("Password", { exact: true }).fill(password)
 
   for (let attempt = 1; ; attempt++) {
     await page.getByRole("button", { name: "Create account" }).click()
-    const accountMenu = page.getByRole("button", { name: /Account menu/ })
+    // The header names the account by its username, never its email.
+    const accountMenu = page.getByRole("button", { name: `Account menu for ${username}` })
     const limited = page.getByRole("alert").filter({ hasText: /too many requests/i })
     await expect(accountMenu.or(limited)).toBeVisible()
     if (await accountMenu.isVisible()) return

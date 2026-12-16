@@ -1,6 +1,8 @@
 import { vi } from "vitest"
 
-type Session = { user: { id: string; email: string } } | null
+type Session = {
+  user: { id: string; email: string; username?: string | null; displayUsername?: string | null }
+} | null
 
 /**
  * A controllable stand-in for the Better Auth client. Tests set `mockSession.current` and inspect
@@ -16,6 +18,7 @@ export const authClient = {
   signOut: vi.fn(async () => ({ data: { success: true }, error: null })),
   signIn: { email: vi.fn() },
   signUp: { email: vi.fn() },
+  isUsernameAvailable: vi.fn(async () => ({ data: { available: true }, error: null })),
 }
 
 export const recheckSession = vi.fn()

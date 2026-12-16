@@ -3,6 +3,7 @@ import { useId, useRef, useState, type RefObject, type SubmitEvent } from "react
 import { useLocation, useNavigate } from "react-router"
 import { describeError } from "../../api/describe-error"
 import { authClient } from "./auth-client"
+import { isUsernameTaken, USERNAME_HINT, USERNAME_TAKEN, usernameProblem } from "./username"
 import { LogoMark } from "@/components/LogoMark"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card"
@@ -11,7 +12,9 @@ import { Label } from "@/components/ui/label"
 
 type Mode = "sign-in" | "sign-up"
 
-type FieldErrors = { email?: string; password?: string }
+type FieldErrors = { email?: string; username?: string; password?: string }
+
+type Credentials = { email: string; username: string; password: string }
 
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
@@ -20,17 +23,22 @@ export const PASSWORD_MAX_LENGTH = 128
 export function AuthPage() {
   const [mode, setMode] = useState<Mode>("sign-in")
   const [email, setEmail] = useState("")
+  const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [serverError, setServerError] = useState<string>()
   const [pending, setPending] = useState(false)
   const emailInput = useRef<HTMLInputElement>(null)
+  const usernameInput = useRef<HTMLInputElement>(null)
   const passwordInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const location = useLocation()
   const ids = {
     email: useId(),
     emailError: useId(),
+    username: useId(),
+    usernameError: useId(),
+    usernameHint: useId(),
     password: useId(),
     passwordError: useId(),
     hint: useId(),
@@ -39,21 +47,49 @@ export function AuthPage() {
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    const problems = validate(mode, email, password)
+    const credentials = { email: email.trim(), username: username.trim(), password }
+    const problems = validate(mode, credentials)
     setFieldErrors(problems)
     setServerError(undefined)
-    // Focusing the first invalid field makes screen readers read its error.
-    if (problems.email) return emailInput.current?.focus()
-    if (problems.password) return passwordInput.current?.focus()
+    if (focusFirstInvalid(problems)) return
 
     setPending(true)
-    const error = await submitCredentials(mode, email.trim(), password)
+    const error = await submitCredentials(mode, credentials)
     setPending(false)
+    if (errorCode(error) === "USERNAME_IS_ALREADY_TAKEN") {
+      setFieldErrors({ username: USERNAME_TAKEN })
+      usernameInput.current?.focus()
+      return
+    }
     if (error) {
       setServerError(describeError(error))
       return
     }
     navigate(returnPath(location.state), { replace: true })
+  }
+
+  /** Focusing the first invalid field makes screen readers read its error. */
+  function focusFirstInvalid(problems: FieldErrors): boolean {
+    const first = problems.email
+      ? emailInput
+      : problems.username
+        ? usernameInput
+        : problems.password
+          ? passwordInput
+          : undefined
+    first?.current?.focus()
+    return Boolean(first)
+  }
+
+  /** Warns about a taken username as soon as the person moves on, not only on submit. */
+  async function checkUsername() {
+    const candidate = username.trim()
+    if (usernameProblem(candidate)) return
+    const taken = await isUsernameTaken(candidate)
+    // Ignore the answer if the field changed while the request was out.
+    if (taken && usernameInput.current?.value.trim() === candidate) {
+      setFieldErrors((errors) => ({ ...errors, username: USERNAME_TAKEN }))
+    }
   }
 
   function switchMode() {
@@ -108,6 +144,35 @@ export function AuthPage() {
               />
               <FieldError id={ids.emailError} message={fieldErrors.email} />
             </div>
+            {isSignUp && (
+              <div className="space-y-1.5">
+                <Label htmlFor={ids.username}>Username</Label>
+                <Input
+                  ref={usernameInput}
+                  id={ids.username}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  value={username}
+                  onChange={(event) => {
+                    setUsername(event.target.value)
+                    setFieldErrors({ ...fieldErrors, username: undefined })
+                  }}
+                  onBlur={() => void checkUsername()}
+                  aria-invalid={fieldErrors.username ? true : undefined}
+                  aria-describedby={describedBy(
+                    fieldErrors.username && ids.usernameError,
+                    ids.usernameHint,
+                  )}
+                  className="h-9"
+                />
+                <FieldError id={ids.usernameError} message={fieldErrors.username} />
+                <p id={ids.usernameHint} className="text-xs text-muted-foreground">
+                  {USERNAME_HINT} Shown instead of your email.
+                </p>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor={ids.password}>Password</Label>
               <PasswordInput
@@ -150,11 +215,14 @@ export function AuthPage() {
 }
 
 /** Signs in or up; resolves to the failure, if any, whether reported or thrown. */
-async function submitCredentials(mode: Mode, email: string, password: string): Promise<unknown> {
+async function submitCredentials(
+  mode: Mode,
+  { email, username, password }: Credentials,
+): Promise<unknown> {
   try {
     const { error } =
       mode === "sign-up"
-        ? await authClient.signUp.email({ email, password, name: "" })
+        ? await authClient.signUp.email({ email, password, name: "", username })
         : await authClient.signIn.email({ email, password })
     return error ?? undefined
   } catch (error) {
@@ -164,9 +232,10 @@ async function submitCredentials(mode: Mode, email: string, password: string): P
 }
 
 /** Mirrors the API's rules so most mistakes are caught before a request. */
-function validate(mode: Mode, email: string, password: string): FieldErrors {
+function validate(mode: Mode, { email, username, password }: Credentials): FieldErrors {
   const errors: FieldErrors = {}
-  if (!/^[^\s@]+@[^\s@]+$/.test(email.trim())) errors.email = "Enter a valid email address."
+  if (!/^[^\s@]+@[^\s@]+$/.test(email)) errors.email = "Enter a valid email address."
+  if (mode === "sign-up") errors.username = usernameProblem(username)
   if (!password) errors.password = "Enter your password."
   else if (mode === "sign-up" && password.length < PASSWORD_MIN_LENGTH) {
     errors.password = `Use at least ${PASSWORD_MIN_LENGTH} characters for your password.`
@@ -174,6 +243,14 @@ function validate(mode: Mode, email: string, password: string): FieldErrors {
     errors.password = `Use at most ${PASSWORD_MAX_LENGTH} characters for your password.`
   }
   return errors
+}
+
+/** Better Auth reports failures as `{ code, message }`. */
+function errorCode(error: unknown): string | undefined {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    return typeof error.code === "string" ? error.code : undefined
+  }
+  return undefined
 }
 
 function describedBy(...ids: (string | false | undefined)[]): string | undefined {

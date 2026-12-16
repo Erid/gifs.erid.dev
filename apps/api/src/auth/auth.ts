@@ -81,6 +81,13 @@ export function createAuth(config: Config, db: Database, { mailer, waitUntil }: 
             message: "Enter your password to delete your account.",
           })
         }
+        // New accounts choose a username; the plugin alone would make it optional.
+        if (ctx.path === "/sign-up/email" && !ctx.body?.username) {
+          throw new APIError("BAD_REQUEST", {
+            code: "USERNAME_REQUIRED",
+            message: "Choose a username.",
+          })
+        }
         // The plugin sets the display spelling only at sign-up; keep it in step on a rename.
         if (ctx.path === "/update-user" && ctx.body?.username && !ctx.body.displayUsername) {
           return { context: { body: { ...ctx.body, displayUsername: ctx.body.username } } }

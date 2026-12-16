@@ -4,6 +4,7 @@ import { Outlet, useLocation, useSearchParams } from "react-router"
 import { useGifs, type GifItem } from "../../api/gifs"
 import { AppHeader } from "@/components/AppHeader"
 import { Button } from "@/components/ui/button"
+import { displayName } from "../auth/display-name"
 import { useCurrentUser } from "../auth/use-current-user"
 import { useSignOut } from "../auth/use-sign-out"
 import { UploadSheet } from "../upload/UploadSheet"
@@ -21,10 +22,10 @@ import { useDeferredDeletes } from "./use-deferred-deletes"
  */
 export function LibraryPage() {
   const user = useCurrentUser()
-  return <Library key={user.id} userId={user.id} email={user.email} />
+  return <Library key={user.id} userId={user.id} name={displayName(user)} />
 }
 
-function Library({ userId, email }: { userId: string; email: string }) {
+function Library({ userId, name }: { userId: string; name: string }) {
   const signOut = useSignOut()
   const [params, setParams] = useSearchParams()
   const search = params.get("q")?.trim() ?? ""
@@ -55,7 +56,7 @@ function Library({ userId, email }: { userId: string; email: string }) {
   return (
     <>
       <DropZone onFiles={uploads.addFiles} className="flex min-h-screen flex-col">
-        <AppHeader email={email} onSignOut={() => void deletes.flush().then(signOut)}>
+        <AppHeader name={name} onSignOut={() => void deletes.flush().then(signOut)}>
           <SearchBox />
           <Button ref={uploadButton} size="lg" onClick={chooseFiles} className="shrink-0">
             <UploadIcon aria-hidden />

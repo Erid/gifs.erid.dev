@@ -6,6 +6,7 @@ import {
   signUp,
   testConfig,
   uniqueEmail,
+  uniqueUsername,
   uploadGif,
   type GifItem,
 } from "../../test/helpers"
@@ -34,7 +35,13 @@ describe("email verification", () => {
     const email = uniqueEmail()
     await request(app, "/auth/sign-up/email", {
       method: "POST",
-      body: JSON.stringify({ email, password: "correct-horse-1", name: "", callbackURL: "/x" }),
+      body: JSON.stringify({
+        email,
+        password: "correct-horse-1",
+        name: "",
+        username: uniqueUsername(),
+        callbackURL: "/x",
+      }),
     })
     const link = linkIn(mailTo(email, "Confirm your GIF Share email"))
     expect(link.searchParams.get("callbackURL")).toBe(`${testConfig.webOrigin}/?verified=1`)

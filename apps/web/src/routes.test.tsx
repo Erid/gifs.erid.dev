@@ -17,7 +17,9 @@ vi.mock("./api/gifs", () => ({
   gifContentUrl: (id: string) => id,
 }))
 
-const signedIn = { user: { id: "user-1", email: "ada@example.com" } }
+const signedIn = {
+  user: { id: "user-1", email: "ada@example.com", username: "ada.l", displayUsername: "Ada.L" },
+}
 
 describe("routes", () => {
   beforeEach(() => {
@@ -33,7 +35,9 @@ describe("routes", () => {
   it("sends signed-in users from sign-in to their library", () => {
     mockSession.current = { data: signedIn, isPending: false }
     renderAt("/sign-in")
-    expect(screen.getByText("ada@example.com")).toBeInTheDocument()
+    // The header names the user by username; the email stays off screen.
+    expect(screen.getByText("Ada.L")).toBeInTheDocument()
+    expect(screen.queryByText(/ada@example\.com/)).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "No GIFs yet" })).toBeInTheDocument()
   })
 
@@ -71,7 +75,7 @@ describe("routes", () => {
     renderAt("/gifs/7f1c0c3e-0000-4000-8000-000000000001")
     expect(screen.getByRole("dialog", { name: "Edit GIF" })).toBeInTheDocument()
     expect(screen.getByLabelText("Name")).toHaveValue("party.gif")
-    expect(screen.getByText("ada@example.com")).toBeInTheDocument()
+    expect(screen.getByText("Ada.L")).toBeInTheDocument()
   })
 
   it("shows a not-found page for unknown paths", () => {

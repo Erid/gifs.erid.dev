@@ -2,13 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { UploadIcon } from "lucide-react"
 import { fn } from "storybook/test"
 import { sampleUser } from "../../test/fixtures"
+import { displayName } from "../features/auth/display-name"
 import { SearchBox } from "../features/library/SearchBox"
 import { AppHeader } from "./AppHeader"
 import { Button } from "./ui/button"
 
 const meta = {
   component: AppHeader,
-  args: { email: sampleUser.email, onSignOut: fn() },
+  args: { name: sampleUser.displayUsername, onSignOut: fn() },
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof AppHeader>
 
@@ -30,6 +31,12 @@ export const WithTools: Story = {
   },
 }
 
-export const LongEmail: Story = {
-  args: { email: "someone.with.a.really.long.address@subdomain.example.com" },
+/** An account from before usernames: the part of its email before the "@". */
+export const OlderAccount: Story = {
+  args: { name: displayName({ email: "grace.hopper@example.com", username: null }) },
+}
+
+/** Usernames stop at 30 characters; the email fallback for older accounts can be longer. */
+export const LongName: Story = {
+  args: { name: "someone.with.a.really.long.address.from.before.usernames" },
 }

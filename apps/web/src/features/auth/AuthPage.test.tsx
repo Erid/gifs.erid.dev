@@ -42,6 +42,7 @@ describe("AuthPage", () => {
     renderPage()
     await userEvent.click(screen.getByRole("button", { name: "Create an account" }))
     await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
+    await userEvent.type(screen.getByLabelText("Username"), "Ada.L")
     await userEvent.type(screen.getByLabelText("Password"), "short")
     await userEvent.click(screen.getByRole("button", { name: "Create account" }))
 
@@ -70,6 +71,7 @@ describe("AuthPage", () => {
     renderPage()
     await userEvent.click(screen.getByRole("button", { name: "Create an account" }))
     await userEvent.type(screen.getByLabelText("Email"), "  ada@example.com ")
+    await userEvent.type(screen.getByLabelText("Username"), " Ada.L ")
     await userEvent.type(screen.getByLabelText("Password"), "correct-horse-1")
     await userEvent.click(screen.getByRole("button", { name: "Create account" }))
 
@@ -77,8 +79,63 @@ describe("AuthPage", () => {
       email: "ada@example.com",
       password: "correct-horse-1",
       name: "",
+      username: "Ada.L",
     })
     expect(await screen.findByText("Library")).toBeInTheDocument()
+  })
+
+  it.each([
+    ["", "Choose a username."],
+    ["ab", "Use at least 3 characters for your username."],
+    ["a".repeat(31), "Use at most 30 characters for your username."],
+    ["ada lovelace", "Use only letters, digits, _ and ."],
+  ])("rejects the username %j without calling the API", async (username, message) => {
+    renderPage()
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }))
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
+    if (username) await userEvent.type(screen.getByLabelText("Username"), username)
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-1")
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }))
+
+    const field = screen.getByLabelText("Username")
+    expect(field).toHaveFocus()
+    expect(field).toHaveAccessibleDescription(
+      `${message} 3 to 30 letters, digits, _ or . Shown instead of your email.`,
+    )
+    expect(authClient.signUp.email).not.toHaveBeenCalled()
+  })
+
+  it("says a username is taken as soon as the person leaves the field", async () => {
+    authClient.isUsernameAvailable.mockResolvedValueOnce({
+      data: { available: false },
+      error: null,
+    })
+    renderPage()
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }))
+    await userEvent.type(screen.getByLabelText("Username"), "Ada.L")
+    await userEvent.tab()
+
+    expect(authClient.isUsernameAvailable).toHaveBeenCalledWith({ username: "Ada.L" })
+    expect(await screen.findByText("That username is taken. Try another.")).toBeInTheDocument()
+    expect(screen.getByLabelText("Username")).toBeInvalid()
+  })
+
+  it("moves a taken username reported at sign-up onto the field", async () => {
+    authClient.signUp.email.mockResolvedValue({
+      data: null,
+      error: { code: "USERNAME_IS_ALREADY_TAKEN", message: "Username is already taken." },
+    })
+    renderPage()
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }))
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
+    await userEvent.type(screen.getByLabelText("Username"), "Ada.L")
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-1")
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }))
+
+    const field = screen.getByLabelText("Username")
+    expect(await screen.findByText("That username is taken. Try another.")).toBeInTheDocument()
+    expect(field).toHaveFocus()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("shows the server's message when sign-in fails", async () => {

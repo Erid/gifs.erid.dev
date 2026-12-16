@@ -15,14 +15,15 @@ import {
 import { ThemeChoice } from "@/features/theme/ThemeChoice"
 
 type AppHeaderProps = {
-  email: string
+  /** The signed-in user's display name (`displayName`), never their email. */
+  name: string
   onSignOut: () => void
   /** Page tools, such as search and upload. Beside the logo on wide screens, below it on phones. */
   children?: ReactNode
 }
 
 /** The signed-in shell's top bar: logo, page tools and the account menu. */
-export function AppHeader({ email, onSignOut, children }: AppHeaderProps) {
+export function AppHeader({ name, onSignOut, children }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
@@ -39,32 +40,30 @@ export function AppHeader({ email, onSignOut, children }: AppHeaderProps) {
           </div>
         )}
         <div className="ml-auto sm:ml-0">
-          <AccountMenu email={email} onSignOut={onSignOut} />
+          <AccountMenu name={name} onSignOut={onSignOut} />
         </div>
       </div>
     </header>
   )
 }
 
-function AccountMenu({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="lg" aria-label={`Account menu for ${email}`}>
-            {/* An icon, not the email's first letter: the button's visible text must stay part of
+          <Button variant="ghost" size="lg" aria-label={`Account menu for ${name}`}>
+            {/* An icon, not the name's first letter: the button's visible text must stay part of
                 its accessible name, which speech control relies on. */}
             <CircleUserIcon aria-hidden className="size-5 text-muted-foreground" />
-            <span className="hidden max-w-48 truncate text-muted-foreground md:inline">
-              {email}
-            </span>
+            <span className="hidden max-w-48 truncate text-muted-foreground md:inline">{name}</span>
             <ChevronDownIcon aria-hidden className="text-muted-foreground" />
           </Button>
         }
       />
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="truncate">Signed in as {email}</DropdownMenuLabel>
+          <DropdownMenuLabel className="truncate">Signed in as {name}</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <ThemeChoice />
