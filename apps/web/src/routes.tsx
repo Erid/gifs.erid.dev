@@ -2,7 +2,12 @@ import type { ReactNode } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router"
 import { OfflineBanner } from "./components/OfflineBanner"
 import { AuthPage } from "./features/auth/AuthPage"
+import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage"
+import { ResetPasswordPage } from "./features/auth/ResetPasswordPage"
+import { useCurrentUser } from "./features/auth/use-current-user"
 import { useSessionStatus } from "./features/auth/use-session-status"
+import { useVerifiedNotice } from "./features/auth/use-verified-notice"
+import { VerifyEmailBanner } from "./features/auth/VerifyEmailBanner"
 import { GifEditor } from "./features/editor/GifEditor"
 import { LibraryPage } from "./features/library/LibraryPage"
 
@@ -20,6 +25,9 @@ export function AppRoutes() {
             </RedirectIfSignedIn>
           }
         />
+        {/* Open whether or not someone is signed in: the email links can arrive on any device. */}
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<RequireSession />}>
           <Route path="/" element={<LibraryPage />}>
             <Route path="gifs/:id" element={<GifEditor />} />
@@ -41,7 +49,19 @@ function RequireSession() {
     const from = `${location.pathname}${location.search}`
     return <Navigate to="/sign-in" replace state={{ from }} />
   }
-  return <Outlet />
+  return <SignedInShell />
+}
+
+/** What every signed-in screen shares above its own content. */
+function SignedInShell() {
+  const user = useCurrentUser()
+  useVerifiedNotice()
+  return (
+    <>
+      {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
+      <Outlet />
+    </>
+  )
 }
 
 function RedirectIfSignedIn({ children }: { children: ReactNode }) {

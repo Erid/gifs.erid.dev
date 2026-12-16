@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest"
-import { createTestApp, request, signUp, uniqueEmail } from "../../test/helpers"
+import { createTestApp, request, signUp, uniqueEmail, uniqueUsername } from "../../test/helpers"
 
 const app = createTestApp()
 
 describe("authentication", () => {
   it("signs up, reads /me with a cookie, signs out, then rejects the old cookie", async () => {
-    const { response, email, cookie } = await signUp(app)
+    const username = `Ada.${uniqueUsername()}`
+    const { response, email, cookie } = await signUp(
+      app,
+      uniqueEmail(),
+      "correct-horse-1",
+      username,
+    )
     expect(response.status).toBe(200)
 
     const me = await request(app, "/me", { headers: { cookie } })
     expect(me.status).toBe(200)
-    expect(await me.json()).toEqual({ user: { id: expect.any(String), email } })
+    expect(await me.json()).toEqual({
+      user: { id: expect.any(String), email, username, displayName: username },
+    })
 
     const signOut = await request(app, "/auth/sign-out", { method: "POST", headers: { cookie } })
     expect(signOut.status).toBe(200)

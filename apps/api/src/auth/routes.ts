@@ -3,7 +3,19 @@ import type { AppEnv } from "../http/app-env"
 import { errorSchema, validationHook } from "../http/errors"
 import { requireUser } from "./require-user"
 
-const userSchema = z.object({ id: z.uuid(), email: z.email() }).openapi("User")
+const userSchema = z
+  .object({
+    id: z.uuid(),
+    email: z.email(),
+    username: z.string().nullable().openapi({
+      description: "As its owner spelled it; null for accounts from before usernames.",
+    }),
+    displayName: z.string().openapi({
+      description:
+        'What to show for the user: the username, or the part of the email before the "@".',
+    }),
+  })
+  .openapi("User")
 
 const meRoute = createRoute({
   method: "get",

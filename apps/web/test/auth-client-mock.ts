@@ -1,7 +1,13 @@
 import { vi } from "vitest"
 
 type Session = {
-  user: { id: string; email: string; username?: string | null; displayUsername?: string | null }
+  user: {
+    id: string
+    email: string
+    emailVerified?: boolean
+    username?: string | null
+    displayUsername?: string | null
+  }
 } | null
 
 /**
@@ -13,12 +19,26 @@ export const mockSession: { current: { data: Session; isPending: boolean } } = {
   current: { data: null, isPending: false },
 }
 
+/** Better Auth's client answers `{ data, error }`; tests set either side. */
+type Result<T> = {
+  data: T | null
+  error: { code?: string; status?: number; message: string } | null
+}
+
+const succeeded = async (): Promise<Result<{ status: boolean }>> => ({
+  data: { status: true },
+  error: null,
+})
+
 export const authClient = {
   useSession: () => mockSession.current,
   signOut: vi.fn(async () => ({ data: { success: true }, error: null })),
   signIn: { email: vi.fn() },
   signUp: { email: vi.fn() },
   isUsernameAvailable: vi.fn(async () => ({ data: { available: true }, error: null })),
+  requestPasswordReset: vi.fn(succeeded),
+  resetPassword: vi.fn(succeeded),
+  sendVerificationEmail: vi.fn(succeeded),
 }
 
 export const recheckSession = vi.fn()

@@ -78,6 +78,10 @@ describe("usernames", () => {
     const { email, cookie } = await signUp(app)
     await clearUsername(email)
     expect(await sessionUser(cookie)).toMatchObject({ username: null, displayUsername: null })
+    const me = await request(app, "/me", { headers: { cookie } })
+    expect(await me.json()).toMatchObject({
+      user: { username: null, displayName: email.split("@")[0] },
+    })
 
     const renamed = uniqueName()
     expect((await updateUsername(cookie, renamed)).status).toBe(200)

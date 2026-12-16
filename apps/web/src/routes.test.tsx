@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter } from "react-router"
+import { MemoryRouter, useLocation } from "react-router"
+import { toast } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { authClient, mockSession } from "../test/auth-client-mock"
 import { AppRoutes } from "./routes"
 
 vi.mock("./features/auth/auth-client", () => import("../test/auth-client-mock"))
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock("./api/gifs", () => ({
   useGifs: () => ({ data: [], isPending: false, error: null, refetch: vi.fn() }),
   useGif: (_userId: string, id: string) => ({
@@ -18,8 +20,15 @@ vi.mock("./api/gifs", () => ({
 }))
 
 const signedIn = {
-  user: { id: "user-1", email: "ada@example.com", username: "ada.l", displayUsername: "Ada.L" },
+  user: {
+    id: "user-1",
+    email: "ada@example.com",
+    emailVerified: true,
+    username: "ada.l",
+    displayUsername: "Ada.L",
+  },
 }
+const unverified = { user: { ...signedIn.user, emailVerified: false } }
 
 describe("routes", () => {
   beforeEach(() => {
@@ -78,6 +87,42 @@ describe("routes", () => {
     expect(screen.getByText("Ada.L")).toBeInTheDocument()
   })
 
+  it("asks unverified users to confirm their email, and nobody else", () => {
+    mockSession.current = { data: unverified, isPending: false }
+    renderAt("/")
+    expect(screen.getByRole("complementary", { name: "Email confirmation" })).toBeInTheDocument()
+  })
+
+  it("leaves verified users without the banner", () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    renderAt("/")
+    expect(screen.queryByRole("complementary", { name: "Email confirmation" })).toBeNull()
+  })
+
+  it("confirms a followed verification link once and tidies the address", async () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    renderAt("/?verified=1&q=cats")
+    expect(toast.success).toHaveBeenCalledWith("Email confirmed. Thanks!", { id: "email-verified" })
+    expect(await screen.findByTestId("location")).toHaveTextContent(/^\/\?q=cats$/)
+  })
+
+  it("explains a bad verification link", () => {
+    mockSession.current = { data: unverified, isPending: false }
+    renderAt("/?verified=1&error=INVALID_TOKEN")
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("expired or was already used"),
+      {
+        id: "email-verified",
+      },
+    )
+  })
+
+  it("opens the password pages whether or not someone is signed in", () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    renderAt("/forgot-password")
+    expect(screen.getByRole("heading", { name: "Reset your password" })).toBeInTheDocument()
+  })
+
   it("shows a not-found page for unknown paths", () => {
     renderAt("/nowhere")
     expect(screen.getByText("This page doesn't exist.")).toBeInTheDocument()
@@ -95,10 +140,17 @@ function renderAt(path: string, withRerender = false) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>
   )
   const result = render(tree())
   const rerender = () => result.rerender(tree())
   return withRerender ? { queryClient, rerender } : queryClient
+}
+
+/** Shows the current address, so tests can see the URL the app moved to. */
+function LocationProbe() {
+  const location = useLocation()
+  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>
 }
