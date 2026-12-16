@@ -1,6 +1,6 @@
 import { UploadIcon } from "lucide-react"
-import { useRef, useState } from "react"
-import { Outlet, useSearchParams } from "react-router"
+import { useEffect, useRef, useState } from "react"
+import { Outlet, useLocation, useSearchParams } from "react-router"
 import { useGifs, type GifItem } from "../../api/gifs"
 import { AppHeader } from "@/components/AppHeader"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import { useUploadQueue } from "../upload/use-upload-queue"
 import { DeleteGifDialog } from "./DeleteGifDialog"
 import { DropZone } from "./DropZone"
 import { GifGrid } from "./GifGrid"
+import { returnFocusOf, type LibraryOutlet } from "./library-outlet"
 import { SearchBox } from "./SearchBox"
 import { useCopyLink } from "./use-copy-link"
 
@@ -34,6 +35,13 @@ function Library({ userId, email }: { userId: string; email: string }) {
   const copyLink = useCopyLink(userId)
   const [deleting, setDeleting] = useState<GifItem | null>(null)
   const chooseFiles = () => fileInput.current?.click()
+  const neighbourOf = (gifId: string) => neighbourIn(gifs.data ?? [], gifId)
+
+  // The editor closed after deleting the last GIF: continue from the Upload button.
+  const { focusUpload } = returnFocusOf(useLocation().state)
+  useEffect(() => {
+    if (focusUpload) uploadButton.current?.focus()
+  }, [focusUpload])
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -79,19 +87,24 @@ function Library({ userId, email }: { userId: string; email: string }) {
         gif={deleting}
         onClose={() => setDeleting(null)}
         focusAfterDelete={() =>
-          (deleting && cardNextTo(gifs.data ?? [], deleting)) ?? uploadButton.current
+          (deleting && cardElement(neighbourOf(deleting.id))) ?? uploadButton.current
         }
+        focusAfterKeep={() => deleting && cardElement(deleting.id)}
       />
       <UploadSheet entries={uploads.entries} onClearFinished={uploads.clearFinished} />
-      <Outlet />
+      <Outlet context={{ neighbourOf } satisfies LibraryOutlet} />
     </div>
   )
 }
 
-/** The card after the deleted one, or before it if it was last; null when none is left. */
-function cardNextTo(gifs: GifItem[], deleted: GifItem): HTMLElement | null {
-  const index = gifs.findIndex((gif) => gif.id === deleted.id)
-  const neighbour = gifs[index + 1] ?? gifs[index - 1]
-  if (!neighbour) return null
-  return document.querySelector<HTMLElement>(`[data-gif-id="${CSS.escape(neighbour.id)}"]`)
+/** The GIF after `gifId`, or before it if it is last; null when no other GIF is shown. */
+function neighbourIn(gifs: GifItem[], gifId: string): string | null {
+  const index = gifs.findIndex((gif) => gif.id === gifId)
+  if (index === -1) return null
+  return (gifs[index + 1] ?? gifs[index - 1])?.id ?? null
+}
+
+function cardElement(gifId: string | null): HTMLElement | null {
+  if (!gifId) return null
+  return document.querySelector<HTMLElement>(`[data-gif-id="${CSS.escape(gifId)}"]`)
 }

@@ -1,5 +1,8 @@
+import { XIcon } from "lucide-react"
 import { useId, useState, type KeyboardEvent } from "react"
 import { addTag } from "./gif-rules"
+import { Badge } from "@/components/ui/badge"
+import { Label } from "@/components/ui/label"
 
 type TagInputProps = {
   tags: string[]
@@ -35,26 +38,24 @@ export function TagInput({ tags, onChange }: TagInputProps) {
   }
 
   return (
-    <div>
-      <label htmlFor={inputId} className="block text-sm font-medium">
-        Tags
-      </label>
-      <div className="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-input bg-card px-2 py-1.5 focus-within:outline-2 focus-within:outline-ring">
+    <div className="space-y-1.5">
+      <Label htmlFor={inputId}>Tags</Label>
+      {/* Styled like an Input; the ring shows while the text field inside has focus. */}
+      <div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input px-2 py-1 transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-aria-invalid:border-destructive dark:bg-input/30">
         <ul aria-label="Current tags" className="contents">
           {tags.map((tag) => (
-            <li
-              key={tag}
-              className="flex items-center gap-1 rounded-full bg-accent py-0.5 pr-1 pl-2.5 text-sm text-primary"
-            >
-              {tag}
-              <button
-                type="button"
-                aria-label={`Remove tag ${tag}`}
-                onClick={() => onChange(tags.filter((existing) => existing !== tag))}
-                className="rounded-full px-1.5 leading-5 hover:bg-accent"
-              >
-                ×
-              </button>
+            <li key={tag} className="contents">
+              <Badge variant="secondary" className="h-6 gap-0.5 pr-0.5 text-sm">
+                {tag}
+                <button
+                  type="button"
+                  aria-label={`Remove tag ${tag}`}
+                  onClick={() => onChange(tags.filter((existing) => existing !== tag))}
+                  className="flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <XIcon aria-hidden className="size-3" />
+                </button>
+              </Badge>
             </li>
           ))}
         </ul>
@@ -70,11 +71,11 @@ export function TagInput({ tags, onChange }: TagInputProps) {
           placeholder={tags.length === 0 ? "Add a tag and press Enter" : "Add another"}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="min-w-32 flex-1 border-0 py-0.5 text-sm outline-none"
+          className="h-7 min-w-32 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
         />
       </div>
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-sm text-destructive">
+        <p id={errorId} role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

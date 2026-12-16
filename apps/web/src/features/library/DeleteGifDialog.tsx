@@ -20,6 +20,8 @@ type DeleteGifDialogProps = {
   onDeleted?: () => void
   /** Where focus goes after a deletion, since the control that opened the dialog is gone. */
   focusAfterDelete?: () => HTMLElement | null
+  /** Where focus returns when the GIF is kept, such as the button that asked. */
+  focusAfterKeep?: () => HTMLElement | null
 }
 
 /**
@@ -27,7 +29,7 @@ type DeleteGifDialogProps = {
  * until the server answers, so a failure is shown here rather than lost.
  */
 export function DeleteGifDialog(props: DeleteGifDialogProps) {
-  const { userId, gif, onClose, onDeleted, focusAfterDelete } = props
+  const { userId, gif, onClose, onDeleted, focusAfterDelete, focusAfterKeep } = props
   const remove = useDeleteGif(userId)
   // Set when the deletion succeeds; read by the dialog as it closes.
   const focusTarget = useRef<HTMLElement | null>(null)
@@ -45,7 +47,7 @@ export function DeleteGifDialog(props: DeleteGifDialogProps) {
       // (Not on closing: the dialog reads the target after its closing animation.)
       onOpenChangeComplete={(open) => open && (focusTarget.current = null)}
     >
-      <AlertDialogContent finalFocus={() => focusTarget.current ?? true}>
+      <AlertDialogContent finalFocus={() => focusTarget.current ?? focusAfterKeep?.() ?? true}>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete “{gif?.name}”?</AlertDialogTitle>
           <AlertDialogDescription>

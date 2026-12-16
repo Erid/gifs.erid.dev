@@ -7,6 +7,7 @@ import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
 import { gifItem } from "../../../test/fixtures"
 import type { GifItem } from "../../api/gifs"
+import { queryKeys } from "../../api/query-keys"
 import { GifEditor } from "./GifEditor"
 
 vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
@@ -92,10 +93,10 @@ describe("GifEditor", () => {
 
     await user.click(await screen.findByRole("button", { name: "Delete…" }))
     expect(calls.some((call) => call.method === "DELETE")).toBe(false)
-    expect(screen.getByRole("button", { name: "Keep it" })).toHaveFocus()
-
-    await user.click(screen.getByRole("button", { name: "Keep it" }))
-    expect(screen.getByRole("button", { name: "Delete…" })).toHaveFocus()
+    // Focus moves in this nested dialog are checked in the browser (tests/e2e/share.spec.ts) and
+    // in DeleteGifDialog.test.tsx; jsdom doesn't follow them reliably inside another dialog.
+    await user.click(await screen.findByRole("button", { name: "Keep it" }))
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
     await user.click(screen.getByRole("button", { name: "Delete…" }))
 
     await user.click(screen.getByRole("button", { name: "Delete GIF" }))
@@ -103,6 +104,14 @@ describe("GifEditor", () => {
     expect(calls.some((call) => call.method === "DELETE" && call.path === `/gifs/${gif.id}`)).toBe(
       true,
     )
+  })
+
+  it("shows the GIF from the library's list at once, while it reloads", () => {
+    stubApi(() => new Promise<Response>(() => {})) // never answers
+    renderEditor(`/gifs/${gif.id}`, (client) =>
+      client.setQueryData(queryKeys.gifList("user-1", ""), [gif]),
+    )
+    expect(screen.getByLabelText("Name")).toHaveValue("party.gif")
   })
 
   it("explains an unknown GIF", async () => {
@@ -128,8 +137,9 @@ function patches(calls: ApiCall[]) {
   return calls.filter((call) => call.method === "PATCH").map((call) => call.body)
 }
 
-function renderEditor(url: string) {
+function renderEditor(url: string, seed?: (client: QueryClient) => void) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  seed?.(queryClient)
   return render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[url]}>

@@ -11,6 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { formatBytes } from "@/lib/format"
+import { returnFocusOf } from "./library-outlet"
 
 export type GifCardProps = {
   gif: GifItem
@@ -26,7 +28,7 @@ export type GifCardProps = {
 export function GifCard({ gif, onCopyLink, onDelete }: GifCardProps) {
   const { search, state } = useLocation()
   const link = useRef<HTMLAnchorElement>(null)
-  const returningHere = isReturnFrom(state, gif.id)
+  const returningHere = returnFocusOf(state).focusGifId === gif.id
   const editor = { pathname: `/gifs/${gif.id}`, search }
 
   useEffect(() => {
@@ -127,17 +129,4 @@ export function aspectRatio(gif: Pick<GifItem, "width" | "height">): number {
  */
 export function rowSizing(ratio: number): CSSProperties {
   return { flexGrow: ratio, flexBasis: `calc(${ratio} * var(--row-height))` }
-}
-
-/** True when the editor for `id` just closed (see `useCloseEditor` in GifEditor.tsx). */
-function isReturnFrom(state: unknown, id: string): boolean {
-  return typeof state === "object" && state !== null && "focusGifId" in state
-    ? state.focusGifId === id
-    : false
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1000) return `${bytes} B`
-  if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(0)} KB`
-  return `${(bytes / 1_000_000).toFixed(1)} MB`
 }

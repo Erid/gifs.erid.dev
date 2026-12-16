@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { GlobeIcon, LockIcon, Trash2Icon } from "lucide-react"
+import { useId, useRef, useState, type RefObject } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 import { ApiError } from "../../api/client"
 import {
-  useDeleteGif,
   useShareLink,
   useStopSharing,
   useUpdateGif,
@@ -10,96 +10,109 @@ import {
 } from "../../api/gif-mutations"
 import { gifContentUrl, useGif, type GifItem } from "../../api/gifs"
 import { useCurrentUser } from "../auth/use-current-user"
+import { DeleteGifDialog } from "../library/DeleteGifDialog"
+import { useLibraryOutlet, type ReturnFocus } from "../library/library-outlet"
 import { nameError } from "./gif-rules"
 import { TagInput } from "./TagInput"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
+import { formatBytes, formatDate } from "@/lib/format"
 
 /**
- * The editor at `/gifs/:id`, shown as a modal dialog over the library. Closing it (Esc, Cancel,
- * Save or Delete) returns to the library with the same search.
+ * The editor at `/gifs/:id`, shown as a modal dialog over the library: a large preview beside
+ * the details on wide screens, a full-screen sheet on phones. Closing it (Esc, Cancel, Save or
+ * Delete) returns to the library with the same search.
  */
 export function GifEditor() {
   const { id = "" } = useParams()
   const user = useCurrentUser()
   const gif = useGif(user.id, id)
-  const close = useCloseEditor(id)
+  const close = useCloseEditor()
+  const library = useLibraryOutlet()
+  const nameInput = useRef<HTMLInputElement>(null)
 
   return (
-    <EditorDialog onClose={close}>
-      {gif.data ? (
-        <EditorForm key={gif.data.id} gif={gif.data} userId={user.id} onDone={close} />
-      ) : gif.isPending ? (
-        <p className="p-6 text-sm text-muted-foreground">Loading…</p>
-      ) : (
-        <EditorProblem error={gif.error} onRetry={() => void gif.refetch()} />
-      )}
-    </EditorDialog>
+    <Dialog open onOpenChange={(open) => !open && close({ focusGifId: id })}>
+      <DialogContent
+        // Start in the name field, except on touch screens, where that would open the keyboard.
+        initialFocus={(openType) => (openType === "touch" ? true : (nameInput.current ?? true))}
+        className="gap-0 overflow-hidden p-0 sm:max-w-4xl max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none"
+      >
+        {gif.data ? (
+          <EditorForm
+            key={gif.data.id}
+            gif={gif.data}
+            userId={user.id}
+            nameInput={nameInput}
+            onDone={() => close({ focusGifId: id })}
+            onDeleted={() => {
+              const next = library?.neighbourOf(id)
+              close(next ? { focusGifId: next } : { focusUpload: true })
+            }}
+          />
+        ) : (
+          <div className="space-y-3 p-6">
+            <DialogTitle>Edit GIF</DialogTitle>
+            {gif.isPending ? (
+              <p className="text-sm text-muted-foreground">Loading…</p>
+            ) : (
+              <EditorProblem error={gif.error} onRetry={() => void gif.refetch()} />
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
 
 /**
  * Navigates back to the library, keeping `?q=` so the search survives opening a GIF. The state
- * tells the GIF's card to take focus again, so keyboard users continue where they were.
+ * says where keyboard focus continues: the GIF's card, or a neighbour after a deletion.
  */
-function useCloseEditor(id: string) {
+function useCloseEditor() {
   const navigate = useNavigate()
   const { search } = useLocation()
-  return () => navigate({ pathname: "/", search }, { state: { focusGifId: id } })
-}
-
-/** A native modal `<dialog>`: the browser traps focus and turns Esc into `close`. */
-function EditorDialog({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-
-  // Removing the element on unmount ends the modal state, so there is no cleanup. Calling
-  // close() there would fire `close` and navigate a second time.
-  useEffect(() => {
-    const element = dialog.current
-    if (element && !element.open) element.showModal()
-  }, [])
-
-  return (
-    <dialog
-      ref={dialog}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl bg-card p-0 shadow-xl outline-none backdrop:bg-black/50"
-    >
-      <h2 id={titleId} className="sr-only">
-        Edit GIF
-      </h2>
-      {children}
-    </dialog>
-  )
+  return (focus: ReturnFocus) => navigate({ pathname: "/", search }, { state: focus })
 }
 
 function EditorProblem({ error, onRetry }: { error: Error | null; onRetry: () => void }) {
   const missing = error instanceof ApiError && error.status === 404
   return (
-    <div className="space-y-3 p-6 text-sm">
-      <p role="alert" className="font-medium">
+    <>
+      <p role="alert" className="text-sm font-medium">
         {missing ? "This GIF doesn't exist." : (error?.message ?? "Something went wrong.")}
       </p>
-      <div className="flex gap-3">
+      <div className="flex items-center gap-3">
         {!missing && (
-          <button type="button" onClick={onRetry} className={secondaryButton}>
+          <Button variant="outline" onClick={onRetry}>
             Try again
-          </button>
+          </Button>
         )}
-        <Link to="/" className="font-medium text-primary hover:underline">
+        <Link to="/" className={buttonVariants({ variant: "link", className: "px-0" })}>
           Back to your library
         </Link>
       </div>
-    </div>
+    </>
   )
 }
 
-type EditorFormProps = { gif: GifItem; userId: string; onDone: () => void }
+type EditorFormProps = {
+  gif: GifItem
+  userId: string
+  nameInput: RefObject<HTMLInputElement | null>
+  onDone: () => void
+  onDeleted: () => void
+}
 
-/** Name, tags, sharing and deletion for one GIF. Holds the edits until they are saved. */
-function EditorForm({ gif, userId, onDone }: EditorFormProps) {
+/** Preview, name, tags, sharing and deletion for one GIF. Holds the edits until they are saved. */
+function EditorForm({ gif, userId, nameInput, onDone, onDeleted }: EditorFormProps) {
   const [name, setName] = useState(gif.name)
   const [tags, setTags] = useState(gif.tags)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const deleteButton = useRef<HTMLButtonElement>(null)
   const update = useUpdateGif(userId)
   const nameId = useId()
   const nameErrorId = useId()
@@ -109,59 +122,99 @@ function EditorForm({ gif, userId, onDone }: EditorFormProps) {
   const canSave = Object.keys(changes).length > 0 && !problem && !update.isPending
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (canSave) update.mutate({ id: gif.id, changes }, { onSuccess: onDone })
-      }}
-      className="space-y-4 p-6"
-    >
-      <img
-        src={gifContentUrl(gif.id)}
-        alt=""
-        className="mx-auto max-h-60 rounded-md bg-muted object-contain"
-      />
-
-      <div>
-        <label htmlFor={nameId} className="block text-sm font-medium">
-          Name
-        </label>
-        <input
-          id={nameId}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-invalid={problem ? true : undefined}
-          aria-describedby={problem ? nameErrorId : undefined}
-          className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm"
+    <div className="grid max-h-[90dvh] overflow-y-auto max-sm:h-full max-sm:max-h-none sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:overflow-hidden">
+      <div className="flex items-center justify-center bg-muted p-4 sm:p-6">
+        {/* Decorative: the dialog is named by its title, and the name field holds the GIF's name. */}
+        <img
+          src={gifContentUrl(gif.id)}
+          alt=""
+          className="h-auto max-h-[40dvh] w-full rounded-lg object-contain sm:max-h-[70dvh]"
+          style={gif.width && gif.height ? { aspectRatio: `${gif.width} / ${gif.height}` } : {}}
         />
-        {problem && (
-          <p id={nameErrorId} className="mt-1 text-sm text-destructive">
-            {problem}
-          </p>
-        )}
       </div>
 
-      <TagInput tags={tags} onChange={setTags} />
+      <div className="space-y-5 p-5 sm:overflow-y-auto sm:p-6">
+        <div className="space-y-1 pr-8">
+          <DialogTitle>Edit GIF</DialogTitle>
+          <DialogDescription>{describe(gif)}</DialogDescription>
+        </div>
 
-      {update.error && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          Couldn't save: {update.error.message}
-        </p>
-      )}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (canSave) update.mutate({ id: gif.id, changes }, { onSuccess: onDone })
+          }}
+          className="space-y-4"
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor={nameId}>Name</Label>
+            <Input
+              ref={nameInput}
+              id={nameId}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              aria-invalid={problem ? true : undefined}
+              aria-describedby={problem ? nameErrorId : undefined}
+              className="h-9"
+            />
+            {problem && (
+              <p id={nameErrorId} className="text-sm text-destructive">
+                {problem}
+              </p>
+            )}
+          </div>
 
-      <div className="flex justify-end gap-3">
-        <button type="button" onClick={onDone} className={secondaryButton}>
-          Cancel
-        </button>
-        <button type="submit" disabled={!canSave} className={primaryButton}>
-          {update.isPending ? "Saving…" : "Save"}
-        </button>
+          <TagInput tags={tags} onChange={setTags} />
+
+          {update.error && (
+            <p
+              role="alert"
+              className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              Couldn't save: {update.error.message}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" size="lg" onClick={onDone}>
+              Cancel
+            </Button>
+            <Button type="submit" size="lg" disabled={!canSave}>
+              {update.isPending ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        </form>
+
+        <Separator />
+        <ShareSection gif={gif} userId={userId} />
+        <Separator />
+
+        <Button
+          ref={deleteButton}
+          variant="ghost"
+          className="-ml-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => setConfirmingDelete(true)}
+        >
+          <Trash2Icon aria-hidden />
+          Delete…
+        </Button>
+        <DeleteGifDialog
+          userId={userId}
+          gif={confirmingDelete ? gif : null}
+          onClose={() => setConfirmingDelete(false)}
+          onDeleted={onDeleted}
+          focusAfterKeep={() => deleteButton.current}
+        />
       </div>
-
-      <ShareSection gif={gif} userId={userId} />
-      <DeleteSection gif={gif} userId={userId} onDeleted={onDone} />
-    </form>
+    </div>
   )
+}
+
+/** "480 × 270 · 2.5 MB · Uploaded Dec 15, 2026", leaving out the size if it isn't known. */
+function describe(gif: GifItem): string {
+  const parts = [formatBytes(gif.sizeBytes), `Uploaded ${formatDate(gif.createdAt)}`]
+  if (gif.width && gif.height) parts.unshift(`${gif.width} × ${gif.height}`)
+  return parts.join(" · ")
 }
 
 /** Only the fields that differ from the saved GIF, so a save never overwrites untouched data. */
@@ -195,45 +248,38 @@ function ShareSection({ gif, userId }: { gif: GifItem; userId: string }) {
 
   const error = share.error ?? stop.error
   return (
-    <section aria-label="Public link" className="space-y-2 border-t border-border pt-4">
-      <p className="text-sm text-muted-foreground">
-        {gif.isShared
-          ? "Anyone with the link can view this GIF."
-          : "Only you can see this GIF. Create a link to share it."}
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
+    <section aria-label="Public link" className="space-y-3">
+      <ShareStatus shared={gif.isShared} />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant={gif.isShared ? "default" : "outline"}
           onClick={() => void copyLink().catch(() => undefined)}
           disabled={share.isPending}
-          className={secondaryButton}
         >
           {gif.isShared ? "Copy link" : "Create link"}
-        </button>
+        </Button>
         {gif.isShared && (
-          <button
-            type="button"
+          <Button
+            variant="outline"
             onClick={() => {
               setCopied(null)
               stop.mutate(gif.id)
             }}
             disabled={stop.isPending}
-            className={secondaryButton}
           >
             Stop sharing
-          </button>
+          </Button>
         )}
       </div>
       <p aria-live="polite" className="text-sm text-success">
         {copied === "copied" ? "Link copied." : ""}
       </p>
       {copied && copied !== "copied" && (
-        <input
+        <Input
           readOnly
           aria-label="Public link"
           value={copied.url}
           onFocus={(event) => event.target.select()}
-          className="block w-full rounded-md border border-input px-3 py-2 text-sm"
         />
       )}
       {error && (
@@ -245,67 +291,24 @@ function ShareSection({ gif, userId }: { gif: GifItem; userId: string }) {
   )
 }
 
-/** Deletion needs a second, explicit click. It waits for the server before closing. */
-function DeleteSection(props: { gif: GifItem; userId: string; onDeleted: () => void }) {
-  const remove = useDeleteGif(props.userId)
-  const [confirming, setConfirming] = useState(false)
-  // Each button replaces the other, so focus moves to the one that appears: "Keep it" (the safe
-  // choice) when asking, and back to "Delete…" after keeping the GIF.
-  const [kept, setKept] = useState(false)
-
+function ShareStatus({ shared }: { shared: boolean }) {
+  const Icon = shared ? GlobeIcon : LockIcon
   return (
-    <section aria-label="Delete" className="space-y-2 border-t border-border pt-4">
-      {confirming ? (
-        <>
-          <p className="text-sm font-medium">
-            Delete this GIF? {props.gif.isShared && "Its link will stop working. "}This can't be
-            undone.
-          </p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => remove.mutate(props.gif.id, { onSuccess: props.onDeleted })}
-              disabled={remove.isPending}
-              className={dangerButton}
-            >
-              {remove.isPending ? "Deleting…" : "Delete GIF"}
-            </button>
-            <button
-              type="button"
-              autoFocus
-              onClick={() => {
-                setConfirming(false)
-                setKept(true)
-              }}
-              className={secondaryButton}
-            >
-              Keep it
-            </button>
-          </div>
-        </>
-      ) : (
-        <button
-          type="button"
-          autoFocus={kept}
-          onClick={() => setConfirming(true)}
-          className={dangerLink}
-        >
-          Delete…
-        </button>
-      )}
-      {remove.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {remove.error.message}
+    <div className="flex gap-3">
+      <span
+        aria-hidden
+        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground"
+      >
+        <Icon className="size-4" />
+      </span>
+      <div className="text-sm">
+        <p className="font-medium">{shared ? "Shared with a link" : "Private"}</p>
+        <p className="text-muted-foreground">
+          {shared
+            ? "Anyone with the link can view this GIF."
+            : "Only you can see this GIF. Create a link to share it."}
         </p>
-      )}
-    </section>
+      </div>
+    </div>
   )
 }
-
-const secondaryButton =
-  "rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
-const primaryButton =
-  "rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-const dangerButton =
-  "rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-white hover:bg-destructive/90 disabled:opacity-50"
-const dangerLink = "text-sm font-medium text-destructive hover:underline"

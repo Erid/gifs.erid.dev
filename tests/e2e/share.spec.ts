@@ -55,10 +55,15 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
   await other.goto(`/gifs/${gifId}`)
   await expect(other.getByText("This GIF doesn't exist.")).toBeVisible()
 
-  // Deleting revokes the link at once.
-  await page.getByRole("button", { name: "Delete…" }).click()
+  // Keeping the GIF returns to the editor; deleting it revokes the link at once.
+  const deleteButton = page.getByRole("button", { name: "Delete…" })
+  await deleteButton.click()
+  await page.getByRole("button", { name: "Keep it" }).click()
+  await expect(deleteButton).toBeFocused()
+  await deleteButton.click()
   await page.getByRole("button", { name: "Delete GIF" }).click()
   await expect(page.getByRole("heading", { name: "No GIFs yet" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Upload GIFs" })).toBeFocused()
   expect((await visitor.get(secondUrl)).status()).toBe(404)
 
   await otherContext.close()

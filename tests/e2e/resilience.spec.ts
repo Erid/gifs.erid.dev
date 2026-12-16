@@ -26,11 +26,12 @@ test("a failed save rolls back the library and keeps the typed name", async () =
 
   await expect(dialog.getByRole("alert")).toContainText("Couldn't save")
   await expect(dialog.getByLabel("Name")).toHaveValue("Never saved")
-  await expect(cards(page)).toHaveText([/checkers\.gif/])
 
+  // The modal hides the library from assistive tech, so check the rollback once it closes.
   await page.unrouteAll()
   await dialog.getByRole("button", { name: "Cancel" }).click()
   await expect(dialog).toBeHidden()
+  await expect(cards(page)).toHaveText([/checkers\.gif/])
 })
 
 test("the editor works from the keyboard and returns focus to the card", async () => {

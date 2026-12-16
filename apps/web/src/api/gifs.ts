@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import type { InferResponseType } from "hono/client"
 import { apiUrl } from "../config"
 import { api, readError } from "./client"
@@ -23,8 +23,12 @@ export function useGifs(userId: string, search: string) {
   })
 }
 
-/** One of the user's GIFs, for the editor. Fails with a 404 `ApiError` if it isn't theirs. */
+/**
+ * One of the user's GIFs, for the editor. Fails with a 404 `ApiError` if it isn't theirs. Opened
+ * from the library, it shows the copy already in a cached list while the fresh one loads.
+ */
 export function useGif(userId: string, id: string) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: queryKeys.gif(userId, id),
     queryFn: async ({ signal }) => {
@@ -32,8 +36,20 @@ export function useGif(userId: string, id: string) {
       if (!response.ok) throw await readError(response)
       return response.json()
     },
+    placeholderData: () => findInLists(queryClient, userId, id),
     retry: false,
   })
+}
+
+function findInLists(queryClient: QueryClient, userId: string, id: string): GifItem | undefined {
+  const lists = queryClient.getQueriesData<GifItem[]>({
+    queryKey: [...queryKeys.gifs(userId), "list"],
+  })
+  for (const [, items] of lists) {
+    const match = items?.find((gif) => gif.id === id)
+    if (match) return match
+  }
+  return undefined
 }
 
 /**
