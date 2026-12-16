@@ -64,7 +64,10 @@ The web app has three layers:
 
 - Query keys start with the user ID: `["user", userId, "gifs", "list", { search }]` for a search and `["user", userId, "gifs", "detail", id]` for the editor. Invalidating `["user", userId, "gifs"]` refreshes both. Sign-out also clears the cache, so data from one account never appears in another.
 - Search is debounced and keeps the previous results while loading. Responses for an older query are discarded by key.
-- Uploads, edits, sharing and deletion are mutations. Each successful upload refreshes the list, so files appear as they finish. Edits are optimistic: every cached list and the detail entry change at once and are restored if the server refuses. The editor dialog stays open until the server answers, so a failed edit keeps its input for correction. Deletion waits for the server, after an inline confirmation.
+- Uploads, edits, sharing and deletion are mutations. Each successful upload refreshes the list, so files appear as they finish. Edits are optimistic: every cached list and the detail entry change at once and are restored if the server refuses. The editor dialog stays open until the server answers, so a failed edit keeps its input for correction.
+- Deletion has no confirmation; it can be undone for 6 seconds (`features/library/deferred-deletes.ts`). The GIF is hidden at once (filtered out of the grid, so refetches cannot bring it back) and the `DELETE` is sent when the window ends, before sign-out, or on `pagehide` with `keepalive`. If the request fails, the GIF reappears with an error toast.
+- Errors reach the screen through `describeError` (`api/describe-error.ts`): no response becomes "Can't reach GIF Share", 429 says how long to wait (CORS exposes `Retry-After`), 503 says the service is busy, other 5xx stay generic, and refusals keep the API's own message. Successes that close a screen (save, copy, stop sharing, delete) confirm with a toast.
+- While the browser is offline a banner says so, and queued uploads wait until it is back.
 - The cache stays in memory only. Persisting it would keep private metadata on the device after sign-out.
 
 | Route                          | Screen                         |
@@ -76,15 +79,22 @@ The web app has three layers:
 
 `RequireSession` redirects signed-out visitors to `/sign-in`. Public share links are served by the API, not the SPA. Static hosting needs an SPA fallback to `index.html`.
 
-Distinguish loading, empty library, no matches and request failure. The editor has name, removable tags, Save, Cancel, Create or copy link, and Delete with confirmation. Keep failed edits available for correction.
+Distinguish loading, empty library, no matches and request failure. The editor has name, removable tags, Save, Cancel, Create or copy link, and Delete with undo. Keep failed edits available for correction.
+
+### UI layer
+
+Components come from shadcn/ui on Base UI primitives, generated into `apps/web/src/components/ui/` by `pnpm --filter web ui:add` and kept as generated apart from small, commented edits. Design tokens are CSS variables in `src/index.css`, with a `.dark` set; text colours are chosen to pass WCAG AA contrast in both themes. `ThemeProvider` stores light, dark or system in `localStorage` (a display preference, not private data), and an inline script in `index.html` applies it before the first paint. Toasts use sonner. Focus moves deliberately: the editor returns focus to its card, a deleted card hands focus to its neighbour or the Upload button.
+
+Storybook (`apps/web/.storybook/`) shows every screen and component with stories beside their components. A read-only fixture API on Storybook's own dev server (`fixture-api.ts`) serves a session, sample GIFs and their bytes from `tests/fixtures/`, so the screen stories run the real routes without mocks or network. Each story runs as a Vitest browser test in Chromium, once per theme, and fails on any axe violation, including in portals such as dialogs and menus.
 
 ## Testing
 
-| Layer                        | Runs                                                                                                                | Covers                                                                                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API unit and route tests     | Vitest on Node, `createApp(deps)` with memory storage and memory rate limits, a throwaway Postgres database per run | Validation, search, editing rules, ownership, sharing, deletion, sweep, rate limits, storage contract (memory and local R2)                          |
-| Web component and hook tests | Vitest with jsdom; the real typed client against a stubbed `fetch`                                                  | Upload queue, drop zone, grid states, search box, editor, optimistic updates and rollback                                                            |
-| End-to-end journeys          | Playwright in Chromium against `wrangler dev` and Vite                                                              | Mixed drops, keyboard upload, sharing through edits, stop sharing and deletion with separate sessions, a failed save, keyboard focus, a small screen |
+| Layer                        | Runs                                                                                                                | Covers                                                                                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API unit and route tests     | Vitest on Node, `createApp(deps)` with memory storage and memory rate limits, a throwaway Postgres database per run | Validation, search, editing rules, ownership, sharing, deletion, sweep, rate limits, storage contract (memory and local R2)                                                                            |
+| Web component and hook tests | Vitest with jsdom; the real typed client against a stubbed `fetch`                                                  | Upload queue, drop zone, grid states, search box, editor, optimistic updates and rollback, undo delete, error messages                                                                                 |
+| Story tests                  | Vitest browser mode in Chromium, every story in light and dark, through Storybook's fixture API                     | Rendering of every state and screen, interactions in play functions, accessibility (axe) including contrast                                                                                            |
+| End-to-end journeys          | Playwright in Chromium against `wrangler dev` and Vite                                                              | Mixed drops, keyboard upload, the share page and dead links, stop sharing, undo and deletion with separate sessions, a failed save, keyboard focus, a small screen, offline uploads, theme persistence |
 
 `pnpm e2e` (`tests/e2e/run.ts`) owns its data. It creates a `gifshare_e2e_…` database and a temporary storage folder, passes them to `wrangler dev` with `--var` and `--persist-to`, and removes both afterwards, keeping Playwright's traces on failure. Its servers use ports 8788 and 5174, and Vite runs in its own `e2e` mode, so it never collides with `pnpm dev`. CI runs `pnpm check` everywhere, the `@smoke` journey on merge requests and every journey on `main`.
 
@@ -101,7 +111,10 @@ Distinguish loading, empty library, no matches and request failure. The editor h
 | `apps/api/src/storage/`    | `FileStorage` interface and adapters (phase 2).                         |
 | `apps/api/src/rate-limit/` | `RateLimiter` interface and adapters.                                   |
 | `apps/api/src/mail/`       | `Mailer` interface and adapters (accounts phase).                       |
-| `apps/web/src/api/`        | Typed API client, error parsing, query keys, upload helper.             |
+| `apps/web/src/api/`        | Typed API client, error parsing and wording, query keys, upload helper. |
+| `apps/web/src/components/` | App shell (header, offline banner) and generated UI primitives (`ui/`). |
+| `apps/web/src/lib/`        | Small shared helpers: formatting, online status.                        |
+| `apps/web/.storybook/`     | Storybook config and the read-only fixture API for stories.             |
 | `apps/web/src/features/`   | Auth, library, upload queue, editor and settings, with their tests.     |
 | `tests/e2e/`               | Playwright journeys and small fixtures.                                 |
 

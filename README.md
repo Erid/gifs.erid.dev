@@ -2,7 +2,7 @@
 
 A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL opens a small page with the GIF and a link preview, and stays valid through edits. Deleting the GIF revokes the link.
 
-**Status — phase 3.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. Playwright journeys and GitLab CI cover them. The demo video comes next in the [delivery plan](docs/plan.md).
+**Status — phase 6.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The [delivery plan](docs/plan.md) lists what comes next.
 
 ## Run it locally
 
@@ -37,8 +37,10 @@ Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its da
 
 | Command                            | Does                                                                                      |
 | ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm check`                       | Format check, lint, type checks, tests and production builds                              |
+| `pnpm check`                       | Format check, lint, type checks, tests, story tests and production builds                 |
 | `pnpm test`                        | Vitest for both apps. API tests need Postgres running and use a throwaway database.       |
+| `pnpm --filter web storybook`      | Storybook on http://localhost:6006, with sample data and no API needed                    |
+| `pnpm --filter web test:stories`   | Every story in Chromium, light and dark, failing on accessibility violations              |
 | `pnpm db:migrate`                  | Apply pending migrations                                                                  |
 | `pnpm generate`                    | Regenerate Worker runtime types                                                           |
 | `pnpm db:generate --name <change>` | Create a migration after changing `apps/api/src/db/schema.ts`, then run `pnpm db:migrate` |
@@ -95,6 +97,6 @@ GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `ma
 2. Click one GIF, rename it and add a unique tag. Use the search bar above the list to find part of its name, then part of the tag. Remove the tag and check the result disappears. Clear the search.
 3. Create a link and open it in a private window. Rename the GIF and change its tags. Reload the same link and check that the page shows the new name.
 4. Register a second account in a separate browser session. Its library starts empty. The public link still works.
-5. Delete the original GIF as its owner. Reload the shared URL: it shows a "This link doesn’t work anymore" page with HTTP 404.
+5. Switch to the dark theme from the account menu and reload. Delete the original GIF as its owner, then press Undo in the toast: it comes back. Delete it again and wait for the toast to close. Reload the shared URL: it shows a "This link doesn’t work anymore" page with HTTP 404.
 
 Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps.
