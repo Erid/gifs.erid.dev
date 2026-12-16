@@ -104,7 +104,7 @@ export function GifCard({ gif, onCopyLink, onDelete }: GifCardProps) {
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={() => onDelete(gif)}>
               <Trash2Icon aria-hidden />
-              Delete…
+              Delete
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

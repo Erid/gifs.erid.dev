@@ -1,9 +1,12 @@
 import { useOutletContext } from "react-router"
+import type { GifItem } from "../../api/gifs"
 
 /** What the library offers the editor route rendered in its `<Outlet />`. */
 export type LibraryOutlet = {
   /** The GIF shown after `gifId` (or before it, if it is last), for focus after a deletion. */
   neighbourOf: (gifId: string) => string | null
+  /** Hides the GIF and deletes it once the undo window ends. */
+  deleteGif: (gif: GifItem) => void
 }
 
 /** The library's outlet context; undefined when the editor is rendered on its own (tests). */

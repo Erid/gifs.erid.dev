@@ -32,19 +32,22 @@ export function useUpdateGif(userId: string) {
   })
 }
 
-/** Deletes a GIF after the server confirms, then refreshes every list. Not optimistic. */
-export function useDeleteGif(userId: string) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (id: string) => {
-      const response = await api.gifs[":id"].$delete({ param: { id } })
-      if (!response.ok) throw await readError(response)
-    },
-    onSuccess: (_data, id) => {
-      queryClient.removeQueries({ queryKey: queryKeys.gif(userId, id) })
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.gifs(userId) }),
-  })
+/**
+ * Deletes a GIF. `keepalive` lets the request finish after the page closes. The library calls it
+ * once the undo window ends (see `features/library/deferred-deletes.ts`).
+ */
+export async function sendDeleteGif(id: string, { keepalive }: { keepalive: boolean }) {
+  const response = await api.gifs[":id"].$delete({ param: { id } }, { init: { keepalive } })
+  if (!response.ok) throw await readError(response)
+}
+
+/** Drops a deleted GIF from every cached list and its detail entry, then refreshes the lists. */
+export function forgetDeletedGif(queryClient: QueryClient, userId: string, id: string) {
+  queryClient.removeQueries({ queryKey: queryKeys.gif(userId, id) })
+  queryClient.setQueriesData<GifItem[] | GifItem>({ queryKey: queryKeys.gifs(userId) }, (data) =>
+    Array.isArray(data) ? data.filter((gif) => gif.id !== id) : data,
+  )
+  void queryClient.invalidateQueries({ queryKey: queryKeys.gifs(userId) })
 }
 
 /** Creates the GIF's public link, or returns the existing one. Resolves to the URL. */

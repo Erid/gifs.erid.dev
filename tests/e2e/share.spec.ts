@@ -55,16 +55,25 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
   await other.goto(`/gifs/${gifId}`)
   await expect(other.getByText("This GIF doesn't exist.")).toBeVisible()
 
-  // Keeping the GIF returns to the editor; deleting it revokes the link at once.
-  const deleteButton = page.getByRole("button", { name: "Delete…" })
-  await deleteButton.click()
-  await page.getByRole("button", { name: "Keep it" }).click()
-  await expect(deleteButton).toBeFocused()
-  await deleteButton.click()
-  await page.getByRole("button", { name: "Delete GIF" }).click()
+  // Deleting hides the GIF at once; Undo brings it back before anything is sent.
+  await page.getByRole("button", { name: "Delete", exact: true }).click()
   await expect(page.getByRole("heading", { name: "No GIFs yet" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Upload GIFs" })).toBeFocused()
-  expect((await visitor.get(secondUrl)).status()).toBe(404)
+  await page.getByRole("button", { name: "Undo" }).click()
+  await expect(cards(page)).toHaveCount(1)
+  expect((await visitor.get(secondUrl)).status()).toBe(200)
+
+  // Once the undo window ends the GIF is deleted, and its link stops working.
+  await cards(page).first().hover()
+  await page.getByRole("button", { name: /^More actions for / }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await expect(page.getByRole("button", { name: "Upload GIFs" })).toBeFocused()
+  const undoToast = page.getByRole("button", { name: "Undo" })
+  await expect(undoToast).toBeVisible()
+  await expect(undoToast).toBeHidden({ timeout: 10_000 })
+  await expect.poll(async () => (await visitor.get(secondUrl)).status()).toBe(404)
+  await page.reload()
+  await expect(page.getByRole("heading", { name: "No GIFs yet" })).toBeVisible()
 
   await otherContext.close()
   await anonymous.close()

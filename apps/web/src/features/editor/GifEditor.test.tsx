@@ -9,6 +9,7 @@ import { mockSession } from "../../../test/auth-client-mock"
 import { gifItem } from "../../../test/fixtures"
 import type { GifItem } from "../../api/gifs"
 import { queryKeys } from "../../api/query-keys"
+import type { LibraryOutlet } from "../library/library-outlet"
 import { GifEditor } from "./GifEditor"
 
 vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
@@ -108,24 +109,17 @@ describe("GifEditor", () => {
     ).toBe(true)
   })
 
-  it("asks before deleting, then closes", async () => {
+  it("hands the GIF to the library to delete, then returns focus to the next card", async () => {
     const calls = stubApi(respond({}))
     renderEditor(`/gifs/${gif.id}`)
-    const user = userEvent.setup()
 
-    await user.click(await screen.findByRole("button", { name: "Delete…" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Delete" }))
+
+    // The library hides it and sends the request after its undo window.
+    expect(library.deleteGif).toHaveBeenCalledWith(gif)
     expect(calls.some((call) => call.method === "DELETE")).toBe(false)
-    // Focus moves in this nested dialog are checked in the browser (tests/e2e/share.spec.ts) and
-    // in DeleteGifDialog.test.tsx; jsdom doesn't follow them reliably inside another dialog.
-    await user.click(await screen.findByRole("button", { name: "Keep it" }))
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
-    await user.click(screen.getByRole("button", { name: "Delete…" }))
-
-    await user.click(screen.getByRole("button", { name: "Delete GIF" }))
     await waitFor(() => expect(location()).toBe("/"))
-    expect(calls.some((call) => call.method === "DELETE" && call.path === `/gifs/${gif.id}`)).toBe(
-      true,
-    )
+    expect(returnFocus()).toEqual({ focusGifId: "next-gif" })
   })
 
   it("shows the GIF from the library's list at once, while it reloads", () => {
@@ -176,16 +170,23 @@ function renderEditor(url: string, seed?: (client: QueryClient) => void) {
   )
 }
 
+const library = { neighbourOf: vi.fn(() => "next-gif"), deleteGif: vi.fn() }
+
 function LibraryStandIn() {
-  const { pathname, search } = useLocation()
+  const { pathname, search, state } = useLocation()
   return (
     <>
       <output data-testid="location">{pathname + search}</output>
-      <Outlet />
+      <output data-testid="return-focus">{JSON.stringify(state)}</output>
+      <Outlet context={library satisfies LibraryOutlet} />
     </>
   )
 }
 
 function location() {
   return screen.getByTestId("location").textContent
+}
+
+function returnFocus(): unknown {
+  return JSON.parse(screen.getByTestId("return-focus").textContent ?? "null")
 }

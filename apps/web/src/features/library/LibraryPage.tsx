@@ -1,5 +1,5 @@
 import { UploadIcon } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { Outlet, useLocation, useSearchParams } from "react-router"
 import { useGifs, type GifItem } from "../../api/gifs"
 import { AppHeader } from "@/components/AppHeader"
@@ -8,12 +8,12 @@ import { useCurrentUser } from "../auth/use-current-user"
 import { useSignOut } from "../auth/use-sign-out"
 import { UploadSheet } from "../upload/UploadSheet"
 import { useUploadQueue } from "../upload/use-upload-queue"
-import { DeleteGifDialog } from "./DeleteGifDialog"
 import { DropZone } from "./DropZone"
 import { GifGrid } from "./GifGrid"
 import { returnFocusOf, type LibraryOutlet } from "./library-outlet"
 import { SearchBox } from "./SearchBox"
 import { useCopyLink } from "./use-copy-link"
+import { useDeferredDeletes } from "./use-deferred-deletes"
 
 /**
  * The signed-in user's GIF library. Keyed by user, so switching accounts starts fresh. The editor
@@ -33,9 +33,18 @@ function Library({ userId, email }: { userId: string; email: string }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const uploadButton = useRef<HTMLButtonElement>(null)
   const copyLink = useCopyLink(userId)
-  const [deleting, setDeleting] = useState<GifItem | null>(null)
+  const deletes = useDeferredDeletes(userId)
+  const visible = gifs.data?.filter((gif) => !deletes.pending.has(gif.id))
   const chooseFiles = () => fileInput.current?.click()
-  const neighbourOf = (gifId: string) => neighbourIn(gifs.data ?? [], gifId)
+  const neighbourOf = (gifId: string) => neighbourIn(visible ?? [], gifId)
+
+  function deleteFromCard(gif: GifItem) {
+    // Chosen while the card is still shown, so keyboard users carry on from its neighbour. Moved
+    // once the card and its menu are gone, as the closing menu moves focus too.
+    const next = cardElement(neighbourOf(gif.id)) ?? uploadButton.current
+    deletes.deleteGif(gif)
+    setTimeout(() => next?.focus())
+  }
 
   // The editor closed after deleting the last GIF: continue from the Upload button.
   const { focusUpload } = returnFocusOf(useLocation().state)
@@ -46,7 +55,7 @@ function Library({ userId, email }: { userId: string; email: string }) {
   return (
     <>
       <DropZone onFiles={uploads.addFiles} className="flex min-h-screen flex-col">
-        <AppHeader email={email} onSignOut={signOut}>
+        <AppHeader email={email} onSignOut={() => void deletes.flush().then(signOut)}>
           <SearchBox />
           <Button ref={uploadButton} size="lg" onClick={chooseFiles} className="shrink-0">
             <UploadIcon aria-hidden />
@@ -68,7 +77,7 @@ function Library({ userId, email }: { userId: string; email: string }) {
 
         <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-40">
           <GifGrid
-            gifs={gifs.data}
+            gifs={visible}
             isPending={gifs.isPending}
             error={gifs.error}
             onRetry={() => void gifs.refetch()}
@@ -77,22 +86,13 @@ function Library({ userId, email }: { userId: string; email: string }) {
             onClearSearch={() => setParams({}, { replace: true })}
             onUpload={chooseFiles}
             onCopyLink={(gif) => void copyLink(gif)}
-            onDelete={setDeleting}
+            onDelete={deleteFromCard}
           />
         </main>
       </DropZone>
 
-      <DeleteGifDialog
-        userId={userId}
-        gif={deleting}
-        onClose={() => setDeleting(null)}
-        focusAfterDelete={() =>
-          (deleting && cardElement(neighbourOf(deleting.id))) ?? uploadButton.current
-        }
-        focusAfterKeep={() => deleting && cardElement(deleting.id)}
-      />
       <UploadSheet entries={uploads.entries} onClearFinished={uploads.clearFinished} />
-      <Outlet context={{ neighbourOf } satisfies LibraryOutlet} />
+      <Outlet context={{ neighbourOf, deleteGif: deletes.deleteGif } satisfies LibraryOutlet} />
     </>
   )
 }

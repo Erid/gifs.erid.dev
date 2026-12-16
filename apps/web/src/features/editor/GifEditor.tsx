@@ -12,7 +12,6 @@ import {
 } from "../../api/gif-mutations"
 import { gifContentUrl, useGif, type GifItem } from "../../api/gifs"
 import { useCurrentUser } from "../auth/use-current-user"
-import { DeleteGifDialog } from "../library/DeleteGifDialog"
 import { useLibraryOutlet, type ReturnFocus } from "../library/library-outlet"
 import { nameError } from "./gif-rules"
 import { TagInput } from "./TagInput"
@@ -50,10 +49,14 @@ export function GifEditor() {
             userId={user.id}
             nameInput={nameInput}
             onDone={() => close({ focusGifId: id })}
-            onDeleted={() => {
-              const next = library?.neighbourOf(id)
-              close(next ? { focusGifId: next } : { focusUpload: true })
-            }}
+            onDelete={
+              library &&
+              ((deleted) => {
+                const next = library.neighbourOf(deleted.id)
+                library.deleteGif(deleted)
+                close(next ? { focusGifId: next } : { focusUpload: true })
+              })
+            }
           />
         ) : (
           <div className="space-y-3 p-6">
@@ -106,15 +109,14 @@ type EditorFormProps = {
   userId: string
   nameInput: RefObject<HTMLInputElement | null>
   onDone: () => void
-  onDeleted: () => void
+  /** Absent when the editor is rendered outside the library, which owns deletion. */
+  onDelete?: (gif: GifItem) => void
 }
 
 /** Preview, name, tags, sharing and deletion for one GIF. Holds the edits until they are saved. */
-function EditorForm({ gif, userId, nameInput, onDone, onDeleted }: EditorFormProps) {
+function EditorForm({ gif, userId, nameInput, onDone, onDelete }: EditorFormProps) {
   const [name, setName] = useState(gif.name)
   const [tags, setTags] = useState(gif.tags)
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const deleteButton = useRef<HTMLButtonElement>(null)
   const update = useUpdateGif(userId)
   const nameId = useId()
   const nameErrorId = useId()
@@ -198,24 +200,19 @@ function EditorForm({ gif, userId, nameInput, onDone, onDeleted }: EditorFormPro
 
         <Separator />
         <ShareSection gif={gif} userId={userId} />
-        <Separator />
-
-        <Button
-          ref={deleteButton}
-          variant="ghost"
-          className="-ml-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => setConfirmingDelete(true)}
-        >
-          <Trash2Icon aria-hidden />
-          Delete…
-        </Button>
-        <DeleteGifDialog
-          userId={userId}
-          gif={confirmingDelete ? gif : null}
-          onClose={() => setConfirmingDelete(false)}
-          onDeleted={onDeleted}
-          focusAfterKeep={() => deleteButton.current}
-        />
+        {onDelete && (
+          <>
+            <Separator />
+            <Button
+              variant="ghost"
+              className="-ml-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => onDelete(gif)}
+            >
+              <Trash2Icon aria-hidden />
+              Delete
+            </Button>
+          </>
+        )}
       </div>
     </div>
   )

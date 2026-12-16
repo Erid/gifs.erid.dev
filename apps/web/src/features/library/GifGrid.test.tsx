@@ -76,7 +76,7 @@ describe("GifGrid", () => {
       "href",
       `/gifs/${gif.id}?q=par`,
     )
-    await userEvent.click(within(menu).getByRole("menuitem", { name: "Delete…" }))
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Delete" }))
     expect(onDelete).toHaveBeenCalledWith(gif)
   })
 
