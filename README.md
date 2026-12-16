@@ -2,7 +2,9 @@
 
 A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL opens a small page with the GIF and a link preview, and stays valid through edits. Deleting the GIF revokes the link.
 
-**Status — phase 6.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The [delivery plan](docs/plan.md) lists what comes next.
+**Live at https://gifs.erid.dev** (API at https://api.gifs.erid.dev).
+
+**Status — phase 8.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed with one command. The [delivery plan](docs/plan.md) lists what comes next.
 
 ## Run it locally
 
@@ -49,6 +51,8 @@ Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its da
 | `pnpm --filter api sweep`          | Run the hourly orphan sweep now, against a running `pnpm dev`                             |
 | `pnpm e2e`                         | Playwright journeys in Chromium against isolated data (see below)                         |
 | `pnpm e2e --grep @smoke`           | Only the quick smoke journey, as merge requests run it                                    |
+| `pnpm release`                     | Check, migrate Neon and deploy both apps to production ([deploy guide](docs/deploy.md))   |
+| `pnpm release:bootstrap`           | One-time Cloudflare setup for production; safe to repeat                                  |
 
 ### Calling the API from another client
 
@@ -77,6 +81,17 @@ curl -i <url from the previous response>   # anonymous
 
 GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `main`, the smoke journey on merge requests and every journey on `main`.
 
+## Production
+
+| URL                                   | What it is                                 |
+| ------------------------------------- | ------------------------------------------ |
+| https://gifs.erid.dev                 | Web app                                    |
+| https://api.gifs.erid.dev/docs        | API reference                              |
+| https://api.gifs.erid.dev/health      | Readiness check (also checks the database) |
+| `https://api.gifs.erid.dev/s/<token>` | Public share pages                         |
+
+Both apps run on Cloudflare Workers: the web app as static assets, the API with R2, rate limiting, an hourly cron and Hyperdrive in front of Neon Postgres. Deploys run from a maintainer's machine with `pnpm release`; the repository and CI hold no production secrets. [Infrastructure](docs/infrastructure.md) explains each piece and what is tied to Cloudflare. [Deploy](docs/deploy.md) has the one-time setup, the release steps and operations.
+
 ## Scope notes
 
 - The UI was built from scratch to the brief's layout instead of starting from the sample mockup.
@@ -85,11 +100,12 @@ GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `ma
 
 ## Review the design
 
-| Start here                           | What to look for                                                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Architecture](docs/architecture.md) | Stack, authentication and authorization, and one file's path from the drop zone to storage and a revocable link.                            |
-| [Delivery plan](docs/plan.md)        | The next phase, commands and acceptance checks.                                                                                             |
-| [Contributor rules](AGENTS.md)       | How to change the code and verify it. Codex and Antigravity read this file directly. Claude Code imports it through [CLAUDE.md](CLAUDE.md). |
+| Start here                               | What to look for                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Architecture](docs/architecture.md)     | Stack, authentication and authorization, and one file's path from the drop zone to storage and a revocable link.                            |
+| [Infrastructure](docs/infrastructure.md) | Production topology, why Hyperdrive, where secrets live, and what is tied to Cloudflare.                                                    |
+| [Delivery plan](docs/plan.md)            | The next phase, commands and acceptance checks.                                                                                             |
+| [Contributor rules](AGENTS.md)           | How to change the code and verify it. Codex and Antigravity read this file directly. Claude Code imports it through [CLAUDE.md](CLAUDE.md). |
 
 ## Five-minute walkthrough
 

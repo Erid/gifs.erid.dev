@@ -87,13 +87,20 @@ Comes before Accounts so the account screens are built once with the final compo
 - [ ] Add `admin:grant <email>` to bootstrap the first admin. Admin endpoints stay API-only.
 - [ ] **Exit check** — Reset a password through the Mailpit inbox. Delete an account and verify its GIFs and links are gone. A non-admin gets 403 from admin endpoints.
 
-### 8. Deploy with SST (optional) · 2 hours
+### 8. Deploy with wrangler (optional) · 2 hours
 
-- [ ] Deploy the API as an `sst.cloudflare.Worker` with a linked R2 bucket and `DATABASE_URL` pointing at Neon (optionally through Hyperdrive). Deploy the SPA as a static site with an `index.html` fallback.
-- [ ] Serve web and API from subdomains of one domain so cookies stay first-party. Run migrations against Neon with `pnpm --filter api db:migrate`.
-- [ ] **Exit check** — Run the reviewer walkthrough against the deployed URLs.
+Replaces the planned SST deploy: `wrangler.jsonc` already describes every binding and `wrangler dev` runs the same file, so SST would describe them twice. See [infrastructure](infrastructure.md) and [deploy](deploy.md).
 
-If time runs short, cut phase 8, then phase 7, then the extra polish in phase 6 (undo delete, Storybook), then extra CI refinements. Keep the required behavior, owner isolation, reproducible local startup and the video.
+- [x] Deploy the API as `gif-share-api` from `env.production` in `apps/api/wrangler.jsonc`: R2, rate limits, the hourly cron, Smart Placement and Hyperdrive in front of Neon. `worker.ts` prefers Hyperdrive's connection string over `DATABASE_URL`. Deploy the SPA as `gif-share-web`, a static-assets Worker with an `index.html` fallback and security headers.
+  - Hyperdrive query caching is disabled: cached reads would keep deleted links and revoked sessions working for up to a minute. The API's `deploy` script deploys production, so a bare `wrangler deploy` can't publish local settings.
+- [x] Serve web and API at `gifs.erid.dev` and `api.gifs.erid.dev` (Worker custom domains on the `erid.dev` zone), so cookies stay first-party. `pnpm release` checks, migrates Neon, deploys both apps and smoke-checks them. `pnpm release:bootstrap` creates the bucket, the Hyperdrive config and the auth secret once.
+  - Deploys run only from a maintainer's machine: `apps/api/.prod.vars` (git-ignored) holds Neon's direct connection string; the auth secret goes straight into a Worker secret. Two release-script bugs were found on the first run and fixed: `pnpm --filter … deploy` runs pnpm's built-in command (scripts now use `run deploy`), and the first certificate for `api.gifs.erid.dev` took about five minutes, longer than the smoke check retried (now about six).
+- [x] **Exit check** — Run the reviewer walkthrough against the deployed URLs.
+  - API checks with a Node script: two sign-ups with bearer tokens; 10,000,000 bytes → 201, 10,000,001 → 413, the disguised text and truncated GIF → 415; foreign `Origin` → 403; a second user gets 0 items and 404 for get, content, share and delete; anonymous content → 401; private bytes `private, no-store` with `nosniff`; share page with CSP and `noindex`; share image `no-store`; a burst of 140 link lookups → 429 with `Retry-After: 60`; Better Auth's sign-up limit → 429. `/health` reaching Neon through Hyperdrive.
+  - Browser check in Chrome on `gifs.erid.dev`: signed-out redirect, session restored after a reload, a mixed upload (three saved, two failed with server messages), private images loading across subdomains, search by name and by tag in `?q=`, rename and tags, create and copy a link, the public share page, stop sharing → the dead-link page, delete with Undo surviving a reload, sign-out. No console errors. Screenshots in `docs/screenshots/phase-8/`. Test accounts were deleted from Neon afterwards.
+  - Not yet seen in production: the hourly sweep removing orphaned objects (a file must be orphaned for an hour first). Check with `wrangler tail --env production` at :17 past the hour.
+
+If time runs short, cut phase 7, then the extra polish in phase 6 (undo delete, Storybook), then extra CI refinements. Keep the required behavior, owner isolation, reproducible local startup and the video.
 
 ## Local workflow
 
@@ -112,5 +119,7 @@ Implement commands at the repository root. Promote them to the README as they pa
 | `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier.                                          |
 | `pnpm db:generate --name <change>` | Create a migration from schema changes; then `pnpm db:migrate`.                                            |
 | `pnpm e2e`                         | Phase 4: run Playwright against isolated test data.                                                        |
+| `pnpm release:bootstrap`           | Phase 8: one-time Cloudflare setup (bucket, Hyperdrive, auth secret). Safe to repeat.                      |
+| `pnpm release`                     | Phase 8: check, migrate Neon and deploy both apps to production. Needs a clean tree.                       |
 
 Compose runs only local dependencies: `db` (Postgres) now, `mailpit` in phase 7. Pin image and runtime versions. Bind services to loopback. Keep secrets in git-ignored `.dev.vars` files generated by setup.

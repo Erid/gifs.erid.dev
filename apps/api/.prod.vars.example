@@ -1,4 +1,4 @@
 # Production settings read by `pnpm release` and `pnpm release:bootstrap` on your machine only.
 # Copy to .prod.vars (git-ignored) and paste Neon's direct connection string (Connection pooling
 # off, no "-pooler" in the host). Migrations use it, and bootstrap gives it to Hyperdrive.
-DATABASE_URL=postgresql://USER:PASSWORD@ep-EXAMPLE.REGION.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL=postgresql://USER:PASSWORD@ep-EXAMPLE.REGION.aws.neon.tech/neondb?sslmode=verify-full
