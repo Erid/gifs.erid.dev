@@ -156,7 +156,7 @@ Deleting removes the owner-scoped row first, so the link fails immediately, even
 
 ## Rate limits
 
-`RateLimiter` (`src/rate-limit/`) has one method, `limit(key)`, and `rateLimit(name, keyOf)` applies it to a route, returning 429 `RATE_LIMITED` with `Retry-After: 60`.
+`RateLimiter` (`src/rate-limit/`) has one method, `limit(key)`, and `rateLimit(name, keyOf)` applies it to a route, returning 429 `RATE_LIMITED` with `Retry-After: 60`. CORS exposes `Retry-After` so the web app can say how long to wait.
 
 | Limit         | Key                | Production setting                     |
 | ------------- | ------------------ | -------------------------------------- |

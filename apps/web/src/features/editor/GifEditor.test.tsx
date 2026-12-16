@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router"
+import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
@@ -11,6 +12,7 @@ import { queryKeys } from "../../api/query-keys"
 import { GifEditor } from "./GifEditor"
 
 vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 const gif: GifItem = gifItem({ tags: ["fun"] })
 const shareUrl = "http://api.test/s/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -22,7 +24,10 @@ describe("GifEditor", () => {
       isPending: false,
     }
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
 
   it("saves only the changed fields and returns to the same search", async () => {
     const calls = stubApi(respond({ patch: () => json({ ...gif, name: "renamed.gif" }) }))
@@ -37,6 +42,7 @@ describe("GifEditor", () => {
 
     await waitFor(() => expect(location()).toBe("/?q=par"))
     expect(patches(calls)).toEqual([{ name: "renamed.gif" }])
+    expect(toast.success).toHaveBeenCalledWith("Saved", { description: "renamed.gif" })
   })
 
   it("keeps the edits and shows why when saving fails", async () => {
@@ -86,6 +92,22 @@ describe("GifEditor", () => {
     expect(await screen.findByRole("textbox", { name: "Public link" })).toHaveValue(shareUrl)
   })
 
+  it("stops sharing and confirms the old link no longer works", async () => {
+    const calls = stubApi(respond({ item: { ...gif, isShared: true } }))
+    renderEditor(`/gifs/${gif.id}`)
+
+    await userEvent.click(await screen.findByRole("button", { name: "Stop sharing" }))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Sharing stopped", {
+        description: "The old link no longer works.",
+      }),
+    )
+    expect(
+      calls.some((call) => call.method === "DELETE" && call.path.endsWith("/share-link")),
+    ).toBe(true)
+  })
+
   it("asks before deleting, then closes", async () => {
     const calls = stubApi(respond({}))
     renderEditor(`/gifs/${gif.id}`)
@@ -123,13 +145,14 @@ describe("GifEditor", () => {
 })
 
 /** Canned API: the GIF exists, sharing returns a fixed URL, deleting succeeds. */
-function respond(overrides: { patch?: () => Response }) {
+function respond(overrides: { patch?: () => Response; item?: GifItem }) {
+  const item = overrides.item ?? gif
   return (call: ApiCall) => {
-    if (call.method === "PATCH") return overrides.patch?.() ?? json(gif)
+    if (call.method === "PATCH") return overrides.patch?.() ?? json(item)
     if (call.method === "POST") return json({ url: shareUrl })
     if (call.method === "DELETE") return new Response(null, { status: 204 })
-    if (call.path.startsWith("/gifs/")) return json(gif)
-    return json({ items: [gif] })
+    if (call.path.startsWith("/gifs/")) return json(item)
+    return json({ items: [item] })
   }
 }
 

@@ -182,6 +182,8 @@ describe("upload rate limit", () => {
     const refused = await uploadGif(limitedApp, cookie, makeGif(), "a.gif")
     expect(refused.status).toBe(429)
     expect(refused.headers.get("retry-after")).toBe("60")
+    // The web app reads it cross-origin to say how long to wait.
+    expect(refused.headers.get("access-control-expose-headers")).toMatch(/\bRetry-After\b/i)
     expect(await refused.json()).toMatchObject({ error: { code: "RATE_LIMITED" } })
 
     // Limits are per user.

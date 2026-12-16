@@ -1,4 +1,6 @@
 import { useRef } from "react"
+import { toast } from "sonner"
+import { describeError } from "../../api/describe-error"
 import type { GifItem } from "../../api/gifs"
 import { useDeleteGif } from "../../api/gif-mutations"
 import {
@@ -56,7 +58,7 @@ export function DeleteGifDialog(props: DeleteGifDialogProps) {
         </AlertDialogHeader>
         {remove.error && (
           <p role="alert" className="text-sm text-destructive">
-            {remove.error.message}
+            {describeError(remove.error)}
           </p>
         )}
         <AlertDialogFooter>
@@ -72,6 +74,7 @@ export function DeleteGifDialog(props: DeleteGifDialogProps) {
               const target = focusAfterDelete?.() ?? null
               remove.mutate(gif.id, {
                 onSuccess: () => {
+                  toast.success(`Deleted “${gif.name}”`)
                   focusTarget.current = target
                   close()
                   onDeleted?.()

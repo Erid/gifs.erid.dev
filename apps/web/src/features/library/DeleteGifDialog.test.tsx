@@ -57,7 +57,7 @@ describe("DeleteGifDialog", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Delete GIF" }))
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Storage is unavailable.")
+    expect(await screen.findByRole("alert")).toHaveTextContent("GIF Share is busy right now.")
     expect(onClose).not.toHaveBeenCalled()
   })
 })

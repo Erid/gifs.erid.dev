@@ -1,7 +1,9 @@
 import { GlobeIcon, LockIcon, Trash2Icon } from "lucide-react"
 import { useId, useRef, useState, type RefObject } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
+import { toast } from "sonner"
 import { ApiError } from "../../api/client"
+import { describeError } from "../../api/describe-error"
 import {
   useShareLink,
   useStopSharing,
@@ -83,7 +85,7 @@ function EditorProblem({ error, onRetry }: { error: Error | null; onRetry: () =>
   return (
     <>
       <p role="alert" className="text-sm font-medium">
-        {missing ? "This GIF doesn't exist." : (error?.message ?? "Something went wrong.")}
+        {missing ? "This GIF doesn't exist." : describeError(error)}
       </p>
       <div className="flex items-center gap-3">
         {!missing && (
@@ -142,7 +144,16 @@ function EditorForm({ gif, userId, nameInput, onDone, onDeleted }: EditorFormPro
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            if (canSave) update.mutate({ id: gif.id, changes }, { onSuccess: onDone })
+            if (!canSave) return
+            update.mutate(
+              { id: gif.id, changes },
+              {
+                onSuccess: () => {
+                  toast.success("Saved", { description: changes.name ?? gif.name })
+                  onDone()
+                },
+              },
+            )
           }}
           className="space-y-4"
         >
@@ -171,7 +182,7 @@ function EditorForm({ gif, userId, nameInput, onDone, onDeleted }: EditorFormPro
               role="alert"
               className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
             >
-              Couldn't save: {update.error.message}
+              Couldn't save: {describeError(update.error)}
             </p>
           )}
 
@@ -263,7 +274,12 @@ function ShareSection({ gif, userId }: { gif: GifItem; userId: string }) {
             variant="outline"
             onClick={() => {
               setCopied(null)
-              stop.mutate(gif.id)
+              stop.mutate(gif.id, {
+                onSuccess: () =>
+                  toast.success("Sharing stopped", {
+                    description: "The old link no longer works.",
+                  }),
+              })
             }}
             disabled={stop.isPending}
           >
@@ -284,7 +300,7 @@ function ShareSection({ gif, userId }: { gif: GifItem; userId: string }) {
       )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
-          {error.message}
+          {describeError(error)}
         </p>
       )}
     </section>

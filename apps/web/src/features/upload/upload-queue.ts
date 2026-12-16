@@ -1,3 +1,5 @@
+import { describeError } from "../../api/describe-error"
+
 export type UploadStatus = "queued" | "uploading" | "processing" | "uploaded" | "failed"
 
 export type UploadEntry = {
@@ -69,7 +71,7 @@ export function createUploadQueue({
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        update(entry.id, { status: "failed", error: errorMessage(error) })
+        update(entry.id, { status: "failed", error: describeError(error) })
       })
       .finally(() => {
         controllers.delete(entry.id)
@@ -125,8 +127,4 @@ function precheck(file: File): string | undefined {
   if (!looksLikeGif) return "Only GIF files can be uploaded."
   if (file.size > MAX_UPLOAD_BYTES) return "GIFs can be at most 10 MB (10,000,000 bytes)."
   return undefined
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : "Upload failed. Try again."
 }

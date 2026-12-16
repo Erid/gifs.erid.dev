@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { ApiError } from "../../api/client"
 import { createUploadQueue, type UploadFn } from "./upload-queue"
 
 describe("upload queue", () => {
@@ -121,7 +122,8 @@ function setup({ onUploaded }: { onUploaded?: () => void } = {}) {
             await flush()
           },
           fail: async (message) => {
-            reject(new Error(message))
+            // As the API refuses a file: a 4xx with a message written for people.
+            reject(new ApiError(422, "INVALID_GIF", message))
             await flush()
           },
         })

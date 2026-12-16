@@ -93,6 +93,17 @@ describe("AuthPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password")
   })
+
+  it("explains when the API can't be reached, and lets the person try again", async () => {
+    authClient.signIn.email.mockRejectedValue(new TypeError("Failed to fetch"))
+    renderPage()
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
+    await userEvent.type(screen.getByLabelText("Password"), "whatever-1")
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can’t reach GIF Share")
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled()
+  })
 })
 
 function renderPage() {

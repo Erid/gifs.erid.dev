@@ -32,7 +32,7 @@ export function uploadGif(
         return
       }
       if (xhr.status === 401) recheckSession()
-      reject(apiErrorFrom(xhr.status, body))
+      reject(apiErrorFrom(xhr.status, body, xhr.getResponseHeader("Retry-After")))
     }
     xhr.onerror = () => {
       reject(new ApiError(0, "NETWORK", "Upload failed. Check your connection and try again."))

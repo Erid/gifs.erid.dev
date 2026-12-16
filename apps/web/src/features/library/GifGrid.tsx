@@ -1,5 +1,6 @@
 import { ImagePlusIcon, SearchXIcon, TriangleAlertIcon, UploadIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { describeError } from "../../api/describe-error"
 import type { GifItem } from "../../api/gifs"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -45,7 +46,7 @@ export function GifGrid(props: GifGridProps) {
         tone="destructive"
         icon={<TriangleAlertIcon />}
         title="Your GIFs couldn’t be loaded."
-        description={error.message}
+        description={describeError(error)}
         action={
           <Button variant="outline" onClick={onRetry}>
             Try again

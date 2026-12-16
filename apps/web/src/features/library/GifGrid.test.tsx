@@ -36,8 +36,8 @@ describe("GifGrid", () => {
 
   it("shows a failure with a retry button", async () => {
     const onRetry = vi.fn()
-    renderGrid({ gifs: undefined, error: new Error("Offline"), onRetry })
-    expect(screen.getByRole("alert")).toHaveTextContent("Offline")
+    renderGrid({ gifs: undefined, error: new TypeError("Failed to fetch"), onRetry })
+    expect(screen.getByRole("alert")).toHaveTextContent("Can’t reach GIF Share")
     await userEvent.click(screen.getByRole("button", { name: "Try again" }))
     expect(onRetry).toHaveBeenCalled()
   })

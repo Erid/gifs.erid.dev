@@ -32,7 +32,7 @@ export function createApp(deps: AppDeps) {
       origin: config.webOrigin,
       credentials: true,
       allowHeaders: ["Content-Type", "Authorization"],
-      exposeHeaders: ["set-auth-token"],
+      exposeHeaders: ["set-auth-token", "Retry-After"],
     }),
   )
   app.use(rejectForeignOrigin(config.webOrigin))

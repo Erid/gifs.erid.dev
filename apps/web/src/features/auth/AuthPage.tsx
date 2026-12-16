@@ -1,6 +1,7 @@
 import { EyeIcon, EyeOffIcon, Loader2Icon } from "lucide-react"
 import { useId, useRef, useState, type RefObject, type SubmitEvent } from "react"
 import { useLocation, useNavigate } from "react-router"
+import { describeError } from "../../api/describe-error"
 import { authClient } from "./auth-client"
 import { LogoMark } from "@/components/LogoMark"
 import { Button } from "@/components/ui/button"
@@ -46,12 +47,10 @@ export function AuthPage() {
     if (problems.password) return passwordInput.current?.focus()
 
     setPending(true)
-    const { error } = isSignUp
-      ? await authClient.signUp.email({ email: email.trim(), password, name: "" })
-      : await authClient.signIn.email({ email: email.trim(), password })
+    const error = await submitCredentials(mode, email.trim(), password)
     setPending(false)
     if (error) {
-      setServerError(error.message ?? "Something went wrong. Try again.")
+      setServerError(describeError(error))
       return
     }
     navigate(returnPath(location.state), { replace: true })
@@ -148,6 +147,20 @@ export function AuthPage() {
       </Card>
     </main>
   )
+}
+
+/** Signs in or up; resolves to the failure, if any, whether reported or thrown. */
+async function submitCredentials(mode: Mode, email: string, password: string): Promise<unknown> {
+  try {
+    const { error } =
+      mode === "sign-up"
+        ? await authClient.signUp.email({ email, password, name: "" })
+        : await authClient.signIn.email({ email, password })
+    return error ?? undefined
+  } catch (error) {
+    // No response at all, e.g. offline.
+    return error
+  }
 }
 
 /** Mirrors the API's rules so most mistakes are caught before a request. */
