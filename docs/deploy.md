@@ -25,7 +25,7 @@ Deploys run from your machine with `pnpm release`. No secret is stored in the re
 ## Release
 
 ```sh
-pnpm db:up      # pnpm check runs the tests against local Postgres
+pnpm services:up   # pnpm check runs the tests against local Postgres
 pnpm release
 ```
 

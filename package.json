@@ -8,8 +8,8 @@
   "scripts": {
     "setup": "sh scripts/setup.sh",
     "dev": "pnpm --recursive --parallel dev",
-    "db:up": "docker compose up --detach --wait db",
-    "db:down": "docker compose down",
+    "services:up": "docker compose up --detach --wait",
+    "services:down": "docker compose down",
     "db:migrate": "pnpm --filter api db:migrate",
     "db:generate": "pnpm --filter api db:generate",
     "generate": "pnpm --filter api types:runtime",

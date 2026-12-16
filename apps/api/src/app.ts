@@ -12,6 +12,7 @@ import { shareRoutes } from "./features/share/routes"
 import type { AppEnv } from "./http/app-env"
 import { errorBody, handleError } from "./http/errors"
 import { rejectForeignOrigin } from "./http/origin-check"
+import type { Mailer } from "./mail/mailer"
 import type { RateLimiters } from "./rate-limit/rate-limiter"
 import type { FileStorage } from "./storage/file-storage"
 
@@ -20,6 +21,7 @@ export type AppDeps = {
   config: Config
   storage: FileStorage
   rateLimiters: RateLimiters
+  mailer: Mailer
 }
 
 /** Builds the HTTP API. Plain Hono: runs on Workers, Node and in tests. */

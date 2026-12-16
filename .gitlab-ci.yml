@@ -12,6 +12,9 @@ default:
   services:
     - name: postgres:17.6-alpine
       alias: postgres
+    # Same image as compose.yaml; receives the account email that E2E journeys read.
+    - name: axllent/mailpit:v1.34.1
+      alias: mailpit
   cache:
     key:
       files: [pnpm-lock.yaml]
@@ -28,6 +31,7 @@ variables:
   POSTGRES_PASSWORD: gifshare
   POSTGRES_DB: gifshare
   DATABASE_URL: postgres://gifshare:gifshare@postgres:5432/gifshare
+  MAILPIT_URL: http://mailpit:8025
   COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
   WRANGLER_SEND_METRICS: "false"
 

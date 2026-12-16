@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto"
 import { inject } from "vitest"
 import { createApp } from "../src/app"
 import type { Config } from "../src/config"
+import type { Mailer } from "../src/mail/mailer"
+import { createMemoryMailer } from "../src/mail/memory-mailer"
 import { createMemoryRateLimiter } from "../src/rate-limit/memory-rate-limiter"
 import type { RateLimiters } from "../src/rate-limit/rate-limiter"
 import type { FileStorage } from "../src/storage/file-storage"
@@ -12,6 +14,7 @@ export const testConfig: Config = {
   authSecret: "test-secret-that-is-at-least-32-characters-long",
   webOrigin: "http://localhost:5173",
   publicOrigin: "http://localhost:8787",
+  mailFrom: "GIF Share <no-reply@gif-share.test>",
 }
 
 /** Limits high enough that only tests about rate limiting ever reach them. */
@@ -23,11 +26,13 @@ const generousLimits = () => ({
 export function createTestApp(
   storage: FileStorage = createMemoryStorage(),
   rateLimiters: Partial<RateLimiters> = {},
+  mailer: Mailer = createMemoryMailer(),
 ) {
   return createApp({
     config: testConfig,
     storage,
     rateLimiters: { ...generousLimits(), ...rateLimiters },
+    mailer,
   })
 }
 

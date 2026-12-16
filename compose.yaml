@@ -1,5 +1,5 @@
 # Local dependencies only. The API and web app run with `pnpm dev`.
-# A fixed project name, so every checkout of this repository shares one Postgres container.
+# A fixed project name, so every checkout of this repository shares the same containers.
 name: gif-share
 services:
   db:
@@ -15,6 +15,18 @@ services:
       - db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gifshare -d gifshare"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Catches every account email the API sends locally. Inbox and send API at
+  # http://localhost:8025. No volume: mail is throwaway and goes when the container is removed.
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
       interval: 2s
       timeout: 3s
       retries: 30

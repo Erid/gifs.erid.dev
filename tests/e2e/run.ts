@@ -32,6 +32,8 @@ async function runWithIsolatedData(args: string[]): Promise<number> {
       E2E_DATABASE_URL: database.url,
       E2E_AUTH_SECRET: randomBytes(32).toString("base64url"),
       E2E_STORAGE_DIR: storageDir,
+      // The Compose inbox locally; CI points MAILPIT_URL at its service.
+      E2E_MAILPIT_URL: process.env.MAILPIT_URL ?? "http://127.0.0.1:8025",
     })
   } finally {
     await database.drop()

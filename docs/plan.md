@@ -80,12 +80,17 @@ Comes before Accounts so the account screens are built once with the final compo
 - [x] **Exit check** — `pnpm check` (with story tests) and `pnpm e2e` pass. In Chrome, in light and dark: the walkthrough, keyboard only, 390×844, a save while offline and undo delete. The share page and the dead-link page look right. No accessibility violations in stories.
   - `pnpm check` (85 API, 88 unit, 66 story tests) and `pnpm e2e` (8 journeys) pass. Chrome, during the sub-steps: dark sign-in with field errors, upload sheet thumbnails, drop overlay, the share and dead-link pages, Storybook; at the end, the light library, editor, delete with focus moving to the next card, and Undo, with no console errors after Undo. Not seen by hand: 390×844 in this phase (Chrome would not resize; the 390 px journey and the 6b check at 375×844 cover it) and an offline save (covered by the E2E journey).
 
-### 7. Accounts (optional, beyond the brief) · 3 hours
+### 7. Accounts (optional, beyond the brief) · 4 hours
 
-- [ ] Add a `Mailer` interface with Mailpit (local, in Compose) and Resend adapters. Enable forgot/reset password and email verification. Verification is soft: unverified users can use the app and see a banner to resend the email.
-- [ ] Add `/settings`: change password (revoking other sessions), list and revoke sessions, delete account with password confirmation. Account deletion removes GIF rows by cascade and objects through the sweep.
+Comes after the deploy, so it ends with a release: production sends mail through Resend.
+
+- [ ] **Mail.** A `Mailer` interface with Mailpit (local, E2E and CI, in Compose), Resend (production) and in-memory (tests) adapters. `db:up`/`db:down` become `services:up`/`services:down`. Adapters never log message bodies or keys.
+- [ ] **Reset, verification and deletion.** Forgot/reset password and email verification through Better Auth. Verification is soft: unverified users can use the app and see a banner to resend the email. Mail is sent in the background, so response times don't reveal whether an account exists. Account deletion needs the password, removes GIF rows by cascade and leaves objects to the sweep.
+- [ ] **Usernames.** Better Auth's `username` plugin: unique, case-insensitive, chosen at sign-up and changeable in settings. The UI shows the username instead of the email; accounts without one show the part of the email before the "@". Sign-in stays email-only. Additive migration.
+- [ ] Add `/settings`: username, change password (revoking other sessions), list and revoke sessions, delete account with password confirmation.
 - [ ] Add `admin:grant <email>` to bootstrap the first admin. Admin endpoints stay API-only.
-- [ ] **Exit check** — Reset a password through the Mailpit inbox. Delete an account and verify its GIFs and links are gone. A non-admin gets 403 from admin endpoints.
+- [ ] **Production mail.** `MAIL_FROM` in `env.production`, `RESEND_API_KEY` as a Worker secret set by `pnpm release:bootstrap`; `pnpm release` refuses to deploy without it. The sending domain is verified in Resend with DNS records in the `erid.dev` zone.
+- [ ] **Exit check** — Locally: verify an account and reset a password through the Mailpit inbox, change the username and see it in the header. Delete an account and verify its GIFs and links are gone. A non-admin gets 403 from admin endpoints. In production: verification and reset mail arrive through Resend, and a deleted account's link returns 404.
 
 ### 8. Deploy with wrangler (optional) · 2 hours
 
@@ -100,26 +105,26 @@ Replaces the planned SST deploy: `wrangler.jsonc` already describes every bindin
   - Browser check in Chrome on `gifs.erid.dev`: signed-out redirect, session restored after a reload, a mixed upload (three saved, two failed with server messages), private images loading across subdomains, search by name and by tag in `?q=`, rename and tags, create and copy a link, the public share page, stop sharing → the dead-link page, delete with Undo surviving a reload, sign-out. No console errors. Screenshots in `docs/screenshots/phase-8/`. Test accounts were deleted from Neon afterwards.
   - Not yet seen in production: the hourly sweep removing orphaned objects (a file must be orphaned for an hour first). Check with `wrangler tail --env production` at :17 past the hour.
 
-If time runs short, cut phase 7, then the extra polish in phase 6 (undo delete, Storybook), then extra CI refinements. Keep the required behavior, owner isolation, reproducible local startup and the video.
+If time runs short, cut phase 7 (first its sessions list, then the username availability check), then the extra polish in phase 6 (undo delete, Storybook), then extra CI refinements. Keep the required behavior, owner isolation, reproducible local startup and the video.
 
 ## Local workflow
 
 Implement commands at the repository root. Promote them to the README as they pass clean-checkout verification.
 
-| Command                            | Behavior                                                                                                   |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `sh scripts/doctor.sh`             | Check Node, pnpm, Docker and Compose without changing anything.                                            |
-| `pnpm run setup`                   | After `pnpm install`, create local env files, start Postgres and apply pending migrations. Safe to repeat. |
-| `pnpm dev`                         | Run the API (`wrangler dev`, port 8787) and web (Vite, port 5173) with hot reload.                         |
-| `pnpm db:up` / `pnpm db:down`      | Start or stop Postgres. Data stays in the `db-data` volume.                                                |
-| `pnpm db:migrate`                  | Apply pending migrations.                                                                                  |
-| `pnpm generate`                    | Refresh generated runtime types (`wrangler types`).                                                        |
-| `pnpm test`                        | Run Vitest once. Needs Postgres running.                                                                   |
-| `pnpm check`                       | Run the format check, lint, type checks, unit tests and production builds.                                 |
-| `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier.                                          |
-| `pnpm db:generate --name <change>` | Create a migration from schema changes; then `pnpm db:migrate`.                                            |
-| `pnpm e2e`                         | Phase 4: run Playwright against isolated test data.                                                        |
-| `pnpm release:bootstrap`           | Phase 8: one-time Cloudflare setup (bucket, Hyperdrive, auth secret). Safe to repeat.                      |
-| `pnpm release`                     | Phase 8: check, migrate Neon and deploy both apps to production. Needs a clean tree.                       |
+| Command                              | Behavior                                                                                                               |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `sh scripts/doctor.sh`               | Check Node, pnpm, Docker and Compose without changing anything.                                                        |
+| `pnpm run setup`                     | After `pnpm install`, create local env files, start Postgres and Mailpit and apply pending migrations. Safe to repeat. |
+| `pnpm dev`                           | Run the API (`wrangler dev`, port 8787) and web (Vite, port 5173) with hot reload.                                     |
+| `pnpm services:up` / `services:down` | Start or stop Postgres and Mailpit. Postgres data stays in the `db-data` volume.                                       |
+| `pnpm db:migrate`                    | Apply pending migrations.                                                                                              |
+| `pnpm generate`                      | Refresh generated runtime types (`wrangler types`).                                                                    |
+| `pnpm test`                          | Run Vitest once. Needs Postgres running.                                                                               |
+| `pnpm check`                         | Run the format check, lint, type checks, unit tests and production builds.                                             |
+| `pnpm fix`                           | Remove unused imports, apply lint fixes and format with Prettier.                                                      |
+| `pnpm db:generate --name <change>`   | Create a migration from schema changes; then `pnpm db:migrate`.                                                        |
+| `pnpm e2e`                           | Phase 4: run Playwright against isolated test data.                                                                    |
+| `pnpm release:bootstrap`             | Phase 8: one-time Cloudflare setup (bucket, Hyperdrive, auth secret). Safe to repeat.                                  |
+| `pnpm release`                       | Phase 8: check, migrate Neon and deploy both apps to production. Needs a clean tree.                                   |
 
 Compose runs only local dependencies: `db` (Postgres) now, `mailpit` in phase 7. Pin image and runtime versions. Bind services to loopback. Keep secrets in git-ignored `.dev.vars` files generated by setup.

@@ -16,7 +16,7 @@ create_dev_vars() {
 }
 
 create_dev_vars
-pnpm db:up
+pnpm services:up
 pnpm db:migrate
 pnpm generate
 pnpm e2e:install

@@ -6,15 +6,15 @@ A React single-page app talks to a Hono REST API. The API owns authentication (B
 
 ## Stack
 
-| Concern                | Choice                                              | Notes                                                                                                                                         |
-| ---------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| API                    | Hono on Cloudflare Workers                          | Runs under `wrangler dev` locally. The app itself is plain Hono and also runs on Node.                                                        |
-| Auth                   | Better Auth at `/auth/*`                            | Email/password, hashed passwords, expiring sessions, rate limiting. Browsers use httpOnly cookies, other clients use `Authorization: Bearer`. |
-| Database               | Postgres via one `DATABASE_URL`                     | Docker container locally, Neon in production behind Hyperdrive (caching off). Drizzle ORM with committed SQL migrations.                      |
-| Files                  | `FileStorage` interface, R2 adapter first           | `wrangler dev` simulates R2 on local disk. Another provider (S3) is one new adapter file.                                                     |
-| Contract               | `@hono/zod-openapi`                                 | Zod schemas validate input and generate `/openapi.json`; Swagger UI at `/docs`. Better Auth documents its routes at `/auth/reference`.        |
-| Web                    | Vite, React, Tailwind, TanStack Query, React Router | Typed calls through Hono's `hc` client.                                                                                                       |
-| Email (accounts phase) | `Mailer` interface                                  | Mailpit locally, Resend in production.                                                                                                        |
+| Concern  | Choice                                              | Notes                                                                                                                                               |
+| -------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API      | Hono on Cloudflare Workers                          | Runs under `wrangler dev` locally. The app itself is plain Hono and also runs on Node.                                                              |
+| Auth     | Better Auth at `/auth/*`                            | Email/password, hashed passwords, expiring sessions, rate limiting. Browsers use httpOnly cookies, other clients use `Authorization: Bearer`.       |
+| Database | Postgres via one `DATABASE_URL`                     | Docker container locally, Neon in production behind Hyperdrive (caching off). Drizzle ORM with committed SQL migrations.                            |
+| Files    | `FileStorage` interface, R2 adapter first           | `wrangler dev` simulates R2 on local disk. Another provider (S3) is one new adapter file.                                                           |
+| Contract | `@hono/zod-openapi`                                 | Zod schemas validate input and generate `/openapi.json`; Swagger UI at `/docs`. Better Auth documents its routes at `/auth/reference`.              |
+| Web      | Vite, React, Tailwind, TanStack Query, React Router | Typed calls through Hono's `hc` client.                                                                                                             |
+| Email    | `Mailer` interface                                  | Mailpit (Compose) locally, in E2E and CI; Resend in production; memory in tests. HTTP APIs only: Workers can't speak SMTP. Bodies are never logged. |
 
 Production runs at https://gifs.erid.dev (web) and https://api.gifs.erid.dev (API) on Workers Paid ($5/month), Neon free tier and R2 free tier. The free Workers plan's CPU limit is too small for password hashing. [Infrastructure](infrastructure.md) describes the topology and [Deploy](deploy.md) the release.
 
@@ -24,7 +24,7 @@ Production runs at https://gifs.erid.dev (web) and https://api.gifs.erid.dev (AP
 - **`createApp(deps)` is runtime-agnostic.** Tests call it on Node with a test database and in-memory storage. A future `src/node.ts` could run the same app in a container with an S3 adapter without touching feature code.
 - **Interfaces live next to their callers.** `src/storage/file-storage.ts` holds the interface, and adapters are sibling files. No Cloudflare types appear outside `worker.ts` and adapter files.
 - **`FileStorage`** has four methods: `put(key, bytes, contentType)`, `get(key)` returning `{ body: ReadableStream, size }` or `null`, `delete(keys)`, where an already missing key counts as success, and `list({ prefix, cursor })` returning one page of `{ key, uploadedAt }` plus the next cursor. `r2-storage.ts` and `memory-storage.ts` pass the same contract test (`storage.contract.test.ts`, R2 through wrangler's local platform proxy).
-- **Tools run only through package scripts.** wrangler, drizzle-kit, the Better Auth CLI and Docker Compose are called from scripts named by intent (`dev`, `deploy`, `db:migrate`, `db:up`, `auth:schema`). `scripts/setup.sh` and root scripts call those names.
+- **Tools run only through package scripts.** wrangler, drizzle-kit, the Better Auth CLI and Docker Compose are called from scripts named by intent (`dev`, `deploy`, `db:migrate`, `services:up`, `auth:schema`). `scripts/setup.sh` and root scripts call those names.
 - **Deployment config stays at the edges.** `apps/api/wrangler.jsonc` (local settings at the top level, production in `env.production`), `apps/web/wrangler.jsonc` and the release scripts are never imported by app code. In production `worker.ts` passes Hyperdrive's connection string as the database URL, so the app only ever sees a URL. Replacing wrangler with another deploy tool changes only these files ([what is tied to Cloudflare](infrastructure.md#seams-what-is-tied-to-cloudflare)).
 - **Migrations stay additive.** `pnpm release` applies migrations before the new API goes live, while the previous version still serves. Add tables and nullable columns; remove old ones in a later release.
 - **Per-request resources.** Create database clients and the Better Auth instance per request. Workers do not allow sharing I/O objects across requests.
@@ -111,7 +111,7 @@ Storybook (`apps/web/.storybook/`) shows every screen and component with stories
 | `apps/api/src/features/`   | One folder per feature: routes, schemas, repository, validation, tests. |
 | `apps/api/src/storage/`    | `FileStorage` interface and adapters (phase 2).                         |
 | `apps/api/src/rate-limit/` | `RateLimiter` interface and adapters.                                   |
-| `apps/api/src/mail/`       | `Mailer` interface and adapters (accounts phase).                       |
+| `apps/api/src/mail/`       | `Mailer` interface and its Mailpit, Resend and memory adapters.         |
 | `apps/web/src/api/`        | Typed API client, error parsing and wording, query keys, upload helper. |
 | `apps/web/src/components/` | App shell (header, offline banner) and generated UI primitives (`ui/`). |
 | `apps/web/src/lib/`        | Small shared helpers: formatting, online status.                        |

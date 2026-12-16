@@ -11,6 +11,7 @@ export const auth = createAuth(
     authSecret: "placeholder-secret-used-only-for-schema-generation",
     webOrigin: "http://localhost:5173",
     publicOrigin: "http://localhost:8787",
+    mailFrom: "unused@example.test",
   },
   createDb(placeholderUrl).db,
 )

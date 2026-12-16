@@ -18,7 +18,7 @@ Then, from the repository root:
 
 ```sh
 pnpm install
-pnpm run setup   # creates apps/api/.dev.vars, starts Postgres, applies migrations, installs the
+pnpm run setup   # creates apps/api/.dev.vars, starts Postgres and Mailpit, applies migrations, installs the
                  # Playwright test browser; safe to repeat
 pnpm dev         # API on http://localhost:8787, web app on http://localhost:5173
 ```
@@ -32,8 +32,9 @@ Open http://localhost:5173 and create an account. No hosted services, cloud cred
 | http://localhost:8787/openapi.json   | OpenAPI document                                    |
 | http://localhost:8787/auth/reference | Authentication endpoints (Better Auth)              |
 | http://localhost:8787/health         | Readiness check                                     |
+| http://localhost:8025                | Mailpit: the local inbox for account email          |
 
-Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its data. `pnpm db:up` starts it again. Uploaded files are kept by `wrangler dev`'s local R2 simulation in `apps/api/.wrangler/state` (git-ignored). Sample GIFs to drop are in [tests/fixtures](tests/fixtures/README.md).
+Stop the dev servers with Ctrl+C. `pnpm services:down` stops Postgres and Mailpit; Postgres keeps its data, Mailpit's inbox is emptied. `pnpm services:up` starts them again. Uploaded files are kept by `wrangler dev`'s local R2 simulation in `apps/api/.wrangler/state` (git-ignored). Sample GIFs to drop are in [tests/fixtures](tests/fixtures/README.md).
 
 ### Other commands
 
@@ -73,7 +74,7 @@ curl -i <url from the previous response>   # anonymous
 
 ### End-to-end tests
 
-`pnpm e2e` needs Postgres running (`pnpm db:up`) and nothing else. It never touches your data:
+`pnpm e2e` needs Postgres and Mailpit running (`pnpm services:up`) and nothing else. It never touches your data:
 
 - It creates a throwaway database (`gifshare_e2e_…`) and a temporary storage folder, and removes both when it finishes, pass or fail.
 - It starts its own API on port 8788 and web app on 5174, so `pnpm dev` can keep running.

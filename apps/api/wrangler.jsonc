@@ -8,7 +8,13 @@
   "vars": {
     "WEB_ORIGIN": "http://localhost:5173",
     "PUBLIC_ORIGIN": "http://localhost:8787",
+    // Account email goes to the local Mailpit inbox (compose.yaml), viewed at the same address.
+    "MAIL_FROM": "GIF Share <no-reply@gif-share.test>",
+    "MAILPIT_URL": "http://127.0.0.1:8025",
   },
+  // Locally these come from .dev.vars. Listing them also generates their types without that file,
+  // so typechecking works in CI.
+  "secrets": { "required": ["DATABASE_URL", "BETTER_AUTH_SECRET"] },
   // Private GIF storage. `wrangler dev` simulates it under .wrangler/state.
   "r2_buckets": [{ "binding": "GIFS", "bucket_name": "gif-share-gifs" }],
   // Abuse protection, counted per Cloudflare location (see docs/architecture.md#rate-limits).
@@ -23,7 +29,6 @@
   ],
   // Hourly sweep of storage objects whose GIF row is gone (src/features/gifs/sweep.ts).
   "triggers": { "crons": ["17 * * * *"] },
-  // Secrets (DATABASE_URL, BETTER_AUTH_SECRET) come from .dev.vars locally.
 
   // Production at https://api.gifs.erid.dev, deployed with `pnpm release` (docs/deploy.md).
   // The top-level values above stay the local ones, so `pnpm dev`, E2E and CI ignore this block.
@@ -37,7 +42,11 @@
       "vars": {
         "WEB_ORIGIN": "https://gifs.erid.dev",
         "PUBLIC_ORIGIN": "https://api.gifs.erid.dev",
+        "MAIL_FROM": "GIF Share <no-reply@mail.erid.dev>",
       },
+      // Worker secrets. `wrangler deploy` refuses to publish while one is missing, so production
+      // can't go live without its auth secret or its Resend key (docs/deploy.md).
+      "secrets": { "required": ["BETTER_AUTH_SECRET", "RESEND_API_KEY"] },
       "r2_buckets": [{ "binding": "GIFS", "bucket_name": "gif-share-gifs" }],
       "ratelimits": [
         {
