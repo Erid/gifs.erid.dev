@@ -13,6 +13,7 @@
     "db:migrate": "pnpm --filter api db:migrate",
     "db:generate": "pnpm --filter api db:generate",
     "generate": "pnpm --filter api types:runtime",
+    "admin:grant": "pnpm --filter api admin:grant",
     "fix": "pnpm lint:fix && pnpm format",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",

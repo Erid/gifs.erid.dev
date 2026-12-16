@@ -45,11 +45,11 @@ Production runs at https://gifs.erid.dev (web) and https://api.gifs.erid.dev (AP
 
 ## Account management
 
-| Feature                                                   | When                                                          | How                                                                                                                          |
-| --------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Admin role: list users, ban, revoke sessions, remove user | Plugin and schema in phase 1, bootstrap in the accounts phase | Better Auth `admin()` plugin. `pnpm --filter api admin:grant <email>` sets the role. API only, no admin UI.                  |
-| Change password, list and revoke sessions, delete account | Accounts phase                                                | Better Auth built-ins and a small settings page. GIF rows cascade on user deletion; objects follow the storage cleanup path. |
-| Forgot/reset password, email verification                 | Accounts phase                                                | Better Auth callbacks through `Mailer`. Mailpit inbox locally, Resend in production.                                         |
+| Feature                                                   | When                                                          | How                                                                                                                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin role: list users, ban, revoke sessions, remove user | Plugin and schema in phase 1, bootstrap in the accounts phase | Better Auth `admin()` plugin. `pnpm admin:grant <email>` sets the role (`--production` for Neon); it applies to existing sessions at once. API only, no admin UI. |
+| Change password, list and revoke sessions, delete account | Accounts phase                                                | Better Auth built-ins and a small settings page. GIF rows cascade on user deletion; objects follow the storage cleanup path.                                      |
+| Forgot/reset password, email verification                 | Accounts phase                                                | Better Auth callbacks through `Mailer`. Mailpit inbox locally, Resend in production.                                                                              |
 
 The accounts phase goes beyond the brief and is optional. How the email flows work (`apps/api/src/auth/auth.ts`):
 

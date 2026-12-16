@@ -38,22 +38,23 @@ Stop the dev servers with Ctrl+C. `pnpm services:down` stops Postgres and Mailpi
 
 ### Other commands
 
-| Command                            | Does                                                                                      |
-| ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm check`                       | Format check, lint, type checks, tests, story tests and production builds                 |
-| `pnpm test`                        | Vitest for both apps. API tests need Postgres running and use a throwaway database.       |
-| `pnpm --filter web storybook`      | Storybook on http://localhost:6006, with sample data and no API needed                    |
-| `pnpm --filter web test:stories`   | Every story in Chromium, light and dark, failing on accessibility violations              |
-| `pnpm db:migrate`                  | Apply pending migrations                                                                  |
-| `pnpm generate`                    | Regenerate Worker runtime types                                                           |
-| `pnpm db:generate --name <change>` | Create a migration after changing `apps/api/src/db/schema.ts`, then run `pnpm db:migrate` |
-| `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier                          |
-| `pnpm --filter api fixtures`       | Regenerate the sample files in `tests/fixtures/`                                          |
-| `pnpm --filter api sweep`          | Run the hourly orphan sweep now, against a running `pnpm dev`                             |
-| `pnpm e2e`                         | Playwright journeys in Chromium against isolated data (see below)                         |
-| `pnpm e2e --grep @smoke`           | Only the quick smoke journey, as merge requests run it                                    |
-| `pnpm release`                     | Check, migrate Neon and deploy both apps to production ([deploy guide](docs/deploy.md))   |
-| `pnpm release:bootstrap`           | One-time Cloudflare setup for production; safe to repeat                                  |
+| Command                            | Does                                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `pnpm check`                       | Format check, lint, type checks, tests, story tests and production builds                       |
+| `pnpm test`                        | Vitest for both apps. API tests need Postgres running and use a throwaway database.             |
+| `pnpm --filter web storybook`      | Storybook on http://localhost:6006, with sample data and no API needed                          |
+| `pnpm --filter web test:stories`   | Every story in Chromium, light and dark, failing on accessibility violations                    |
+| `pnpm db:migrate`                  | Apply pending migrations                                                                        |
+| `pnpm generate`                    | Regenerate Worker runtime types                                                                 |
+| `pnpm db:generate --name <change>` | Create a migration after changing `apps/api/src/db/schema.ts`, then run `pnpm db:migrate`       |
+| `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier                                |
+| `pnpm --filter api fixtures`       | Regenerate the sample files in `tests/fixtures/`                                                |
+| `pnpm --filter api sweep`          | Run the hourly orphan sweep now, against a running `pnpm dev`                                   |
+| `pnpm admin:grant <email>`         | Make an existing local account an admin (`--production` for Neon). Admin endpoints are API-only |
+| `pnpm e2e`                         | Playwright journeys in Chromium against isolated data (see below)                               |
+| `pnpm e2e --grep @smoke`           | Only the quick smoke journey, as merge requests run it                                          |
+| `pnpm release`                     | Check, migrate Neon and deploy both apps to production ([deploy guide](docs/deploy.md))         |
+| `pnpm release:bootstrap`           | One-time Cloudflare setup for production; safe to repeat                                        |
 
 ### Calling the API from another client
 

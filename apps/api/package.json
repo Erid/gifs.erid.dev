@@ -17,6 +17,7 @@
     "db:migrate": "drizzle-kit migrate",
     "auth:schema": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes && perl -pi -e 's#/\\* \\@__PURE__ \\*/ ##g' src/db/auth-schema.ts && prettier --write src/db/auth-schema.ts",
     "fixtures": "node scripts/write-fixtures.ts",
+    "admin:grant": "node scripts/admin-grant.ts",
     "sweep": "curl --fail --silent --show-error 'http://localhost:8787/__scheduled?cron=17+*+*+*+*'"
   },
   "dependencies": {

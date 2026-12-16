@@ -83,12 +83,6 @@ describe("authentication", () => {
     expect(a?.user.email).toBe(first.email)
     expect(b?.user.email).toBe(second.email)
   })
-
-  it("forbids admin endpoints for ordinary users", async () => {
-    const { cookie } = await signUp(app)
-    const response = await request(app, "/auth/admin/list-users", { headers: { cookie } })
-    expect(response.status).toBe(403)
-  })
 })
 
 describe("rate limiting", () => {

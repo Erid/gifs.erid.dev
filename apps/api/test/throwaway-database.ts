@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto"
-import { existsSync } from "node:fs"
 import { join } from "node:path"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { migrate } from "drizzle-orm/node-postgres/migrator"
 import pg from "pg"
+import { readDatabaseUrl } from "../scripts/database-url.ts"
 
 /**
  * Creates a uniquely named, migrated database on the developer's Postgres server, for one test
@@ -29,19 +29,6 @@ export async function createThrowawayDatabase(prefix: string) {
 }
 
 const apiRoot = join(import.meta.dirname, "..")
-
-/** `DATABASE_URL` from the environment (CI), or from apps/api/.dev.vars (local setup). */
-function readDatabaseUrl(): string {
-  const devVars = join(apiRoot, ".dev.vars")
-  if (!process.env.DATABASE_URL && existsSync(devVars)) {
-    process.loadEnvFile(devVars)
-  }
-  const url = process.env.DATABASE_URL
-  if (!url) {
-    throw new Error("Set DATABASE_URL or run `pnpm run setup` first.")
-  }
-  return url
-}
 
 function withDatabase(url: string, database: string): string {
   const parsed = new URL(url)

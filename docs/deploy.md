@@ -45,6 +45,7 @@ Migrations run before the new API code goes live, and the API that is still runn
 
 - **Logs.** `pnpm --dir apps/api exec wrangler tail --env production` streams API logs, including the hourly "Orphan sweep finished" line.
 - **Roll back.** `pnpm --dir apps/api exec wrangler rollback --env production` (API) or `pnpm --dir apps/web exec wrangler rollback` (web) returns to the previous version. Migrations are not rolled back, which is why they stay additive.
+- **Grant the first admin.** Sign up on the site, then run `pnpm admin:grant --production you@example.com`. It reads Neon's connection string from `apps/api/.prod.vars` only. Admin endpoints (`/auth/admin/*`) are API-only; see `/auth/reference`.
 - **Rotate the Neon password.** Reset it in Neon, update `apps/api/.prod.vars`, then run the `hyperdrive update` command that `pnpm release:bootstrap` prints.
 - **Rotate the auth secret.** `openssl rand -base64 32 | pnpm --dir apps/api exec wrangler secret put BETTER_AUTH_SECRET --env production`. Every user is signed out.
 
