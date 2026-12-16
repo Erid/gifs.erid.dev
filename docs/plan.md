@@ -54,25 +54,39 @@ The brief estimates 20 hours. The budgets below are planning targets. Confirm th
 
 ### 5. Record and submit · 2 hours reserved
 
+Do this phase last, after whichever optional phases are kept, so the video and README show the final app.
+
 - [ ] Replace planning text in the README with verified setup, URLs, shutdown, troubleshooting, test commands and a short source tour. Include sample file provenance. Recheck links after editing headings.
 - [ ] Record a short client-facing walkthrough using a built-in recorder. Show sign-in, a mixed drop, search and edits, an anonymous link and revocation. Keep credentials and personal information out of the recording. Save a compact video under `docs/demo/` and link it from the README.
 - [ ] Review the diff for credentials, local configuration and generated clutter. Commit and push code, documentation and video to the assigned private GitLab repository before the cutoff. Confirm the submitted revision and playable video are accessible from the remote.
 - [ ] **Exit check** — A reviewer can clone the submitted revision, follow the README and play the recording.
 
-### 6. Accounts (optional, beyond the brief) · 3 hours
+### 6. UI and UX (optional, beyond the brief) · 6 hours
 
-- [ ] Add a `Mailer` interface with Mailpit (local, in Compose) and Resend adapters. Enable forgot/reset password and email verification.
+Comes before Accounts so the account screens are built once with the final components. Each item is a separate, reviewable change.
+
+- [ ] **Foundation.** shadcn/ui (Base UI primitives) on Tailwind 4, with generated components in `apps/web/src/components/ui/` and the CLI behind `pnpm --filter web ui:add`. Design tokens as CSS variables with a dark set. Light, dark and system themes without a flash on load. An app header with search, upload and a user menu.
+- [ ] **Screens.** Restyle sign-in, the library, the editor, the upload sheet and the drop overlay on the new components, keeping behavior and test contracts. Cards show a "Shared" badge and quick actions. Store GIF width and height (nullable columns, new migration) for an aspect-correct masonry grid. The editor shows a large preview beside the form and becomes a full-height sheet on phones.
+- [ ] **Feedback.** Readable error messages instead of raw browser errors (`describe-error.ts`). Toasts for save, copy, stop sharing and failures. Deletion with a short undo window instead of a confirmation. An offline banner.
+- [ ] **Public share page.** `GET /s/{token}` returns a server-rendered HTML page (Hono JSX, no JavaScript) with the GIF, its name, open and download links, and Open Graph tags. `GET /s/{token}.gif` returns the bytes. Dead links get a friendly 404 page. Strict CSP, `no-referrer` and `noindex`.
+- [ ] **Storybook.** Storybook 10 for the web app, with stories beside components, light and dark themes, fixture data and no network. Stories run as tests in Vitest browser mode with the a11y addon failing on violations, as part of `pnpm check`.
+- [ ] **Tests and docs.** Update the tests whose contract changed on purpose (undo delete, the share page). Add E2E journeys for the theme, the share and dead-link pages, and undo. Update the README and architecture notes.
+- [ ] **Exit check** — `pnpm check` (with story tests) and `pnpm e2e` pass. In Chrome, in light and dark: the walkthrough, keyboard only, 390×844, a save while offline and undo delete. The share page and the dead-link page look right. No accessibility violations in stories.
+
+### 7. Accounts (optional, beyond the brief) · 3 hours
+
+- [ ] Add a `Mailer` interface with Mailpit (local, in Compose) and Resend adapters. Enable forgot/reset password and email verification. Verification is soft: unverified users can use the app and see a banner to resend the email.
 - [ ] Add `/settings`: change password (revoking other sessions), list and revoke sessions, delete account with password confirmation. Account deletion removes GIF rows by cascade and objects through the sweep.
 - [ ] Add `admin:grant <email>` to bootstrap the first admin. Admin endpoints stay API-only.
 - [ ] **Exit check** — Reset a password through the Mailpit inbox. Delete an account and verify its GIFs and links are gone. A non-admin gets 403 from admin endpoints.
 
-### 7. Deploy with SST (optional) · 2 hours
+### 8. Deploy with SST (optional) · 2 hours
 
 - [ ] Deploy the API as an `sst.cloudflare.Worker` with a linked R2 bucket and `DATABASE_URL` pointing at Neon (optionally through Hyperdrive). Deploy the SPA as a static site with an `index.html` fallback.
 - [ ] Serve web and API from subdomains of one domain so cookies stay first-party. Run migrations against Neon with `pnpm --filter api db:migrate`.
 - [ ] **Exit check** — Run the reviewer walkthrough against the deployed URLs.
 
-If time runs short, cut phase 7, then phase 6, then extra CI refinements. Keep the required behavior, owner isolation, reproducible local startup and the video.
+If time runs short, cut phase 8, then phase 7, then the extra polish in phase 6 (undo delete, Storybook), then extra CI refinements. Keep the required behavior, owner isolation, reproducible local startup and the video.
 
 ## Local workflow
 
@@ -92,4 +106,4 @@ Implement commands at the repository root. Promote them to the README as they pa
 | `pnpm db:generate --name <change>` | Create a migration from schema changes; then `pnpm db:migrate`.                                            |
 | `pnpm e2e`                         | Phase 4: run Playwright against isolated test data.                                                        |
 
-Compose runs only local dependencies: `db` (Postgres) now, `mailpit` in phase 6. Pin image and runtime versions. Bind services to loopback. Keep secrets in git-ignored `.dev.vars` files generated by setup.
+Compose runs only local dependencies: `db` (Postgres) now, `mailpit` in phase 7. Pin image and runtime versions. Bind services to loopback. Keep secrets in git-ignored `.dev.vars` files generated by setup.
