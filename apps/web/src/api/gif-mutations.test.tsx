@@ -3,20 +3,14 @@ import { act, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi } from "../../test/api-stub"
+import { gifItem } from "../../test/fixtures"
 import { useUpdateGif } from "./gif-mutations"
 import type { GifItem } from "./gifs"
 import { queryKeys } from "./query-keys"
 
 vi.mock("../features/auth/auth-client", () => import("../../test/auth-client-mock"))
 
-const gif: GifItem = {
-  id: "7f1c0c3e-0000-4000-8000-000000000001",
-  name: "old.gif",
-  tags: ["a"],
-  sizeBytes: 10,
-  createdAt: "2026-12-15T12:00:00.000Z",
-  isShared: false,
-}
+const gif: GifItem = gifItem({ name: "old.gif", tags: ["a"] })
 const other: GifItem = { ...gif, id: "7f1c0c3e-0000-4000-8000-000000000002", name: "other.gif" }
 
 describe("useUpdateGif", () => {

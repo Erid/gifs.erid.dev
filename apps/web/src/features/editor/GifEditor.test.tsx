@@ -5,19 +5,13 @@ import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
+import { gifItem } from "../../../test/fixtures"
 import type { GifItem } from "../../api/gifs"
 import { GifEditor } from "./GifEditor"
 
 vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
 
-const gif: GifItem = {
-  id: "7f1c0c3e-0000-4000-8000-000000000001",
-  name: "party.gif",
-  tags: ["fun"],
-  sizeBytes: 10,
-  createdAt: "2026-12-15T12:00:00.000Z",
-  isShared: false,
-}
+const gif: GifItem = gifItem({ tags: ["fun"] })
 const shareUrl = "http://api.test/s/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 describe("GifEditor", () => {

@@ -40,6 +40,8 @@ export async function saveUploadedGif(
       storageKey,
       name: displayNameFromFilename(file.name),
       sizeBytes: bytes.byteLength,
+      width: check.width,
+      height: check.height,
     })
   } catch (error) {
     // If the row insert fails, remove the stored object

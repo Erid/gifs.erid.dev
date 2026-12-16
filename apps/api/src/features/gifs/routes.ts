@@ -18,6 +18,9 @@ export const gifItemSchema = z
     name: z.string(),
     tags: z.array(z.string()),
     sizeBytes: z.int(),
+    /** Pixel size, for laying out previews before they load. Null for older uploads. */
+    width: z.int().nullable(),
+    height: z.int().nullable(),
     createdAt: z.iso.datetime(),
     /** Whether a public link exists. The link itself comes only from the share-link route. */
     isShared: z.boolean(),
@@ -265,6 +268,8 @@ function toGifItem(row: GifRow): z.infer<typeof gifItemSchema> {
     name: row.name,
     tags: row.tags,
     sizeBytes: row.sizeBytes,
+    width: row.width,
+    height: row.height,
     createdAt: row.createdAt.toISOString(),
     isShared: row.shareToken !== null,
   }

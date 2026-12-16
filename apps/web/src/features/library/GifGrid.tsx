@@ -1,6 +1,10 @@
-import { useEffect, useRef } from "react"
-import { Link, useLocation } from "react-router"
-import { gifContentUrl, type GifItem } from "../../api/gifs"
+import { ImagePlusIcon, SearchXIcon, TriangleAlertIcon, UploadIcon } from "lucide-react"
+import type { ReactNode } from "react"
+import type { GifItem } from "../../api/gifs"
+import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
+import { GifCard, rowSizing, type GifCardProps } from "./GifCard"
 
 type GifGridProps = {
   gifs: GifItem[] | undefined
@@ -12,71 +16,76 @@ type GifGridProps = {
   /** True while results for a new search load and the previous ones are still shown. */
   isUpdating: boolean
   onClearSearch: () => void
-}
+  /** Opens the file picker, offered when the library is empty. */
+  onUpload: () => void
+} & Pick<GifCardProps, "onCopyLink" | "onDelete">
 
 /** The user's GIFs, with distinct loading, failure, empty-library and no-match states. */
 export function GifGrid(props: GifGridProps) {
-  const { gifs, isPending, error, onRetry, search, isUpdating, onClearSearch } = props
+  const { gifs, isPending, error, onRetry, search, isUpdating, onClearSearch, onUpload } = props
 
   if (isPending) {
     return (
-      <ul aria-label="Loading your GIFs" aria-busy="true" className={gridClass}>
-        {Array.from({ length: 6 }, (_, index) => (
-          <li key={index} className="aspect-square animate-pulse rounded-lg bg-muted" />
+      <ul aria-label="Loading your GIFs" aria-busy="true" className={rowsClass}>
+        {SKELETON_RATIOS.map((ratio, index) => (
+          <li key={index} style={rowSizing(ratio)}>
+            <Skeleton className="rounded-xl" style={{ aspectRatio: ratio }} />
+            <Skeleton className="mt-2 h-4 w-2/3" />
+          </li>
         ))}
+        <RowFiller />
       </ul>
     )
   }
 
   if (error) {
     return (
-      <div
+      <StateMessage
         role="alert"
-        className="rounded-xl border border-destructive/30 bg-destructive/10 px-6 py-10 text-center"
-      >
-        <p className="font-medium text-destructive">Your GIFs couldn’t be loaded.</p>
-        <p className="mt-1 text-sm text-destructive">{error.message}</p>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-4 rounded-md border border-destructive/30 bg-card px-3 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/15"
-        >
-          Try again
-        </button>
-      </div>
+        tone="destructive"
+        icon={<TriangleAlertIcon />}
+        title="Your GIFs couldn’t be loaded."
+        description={error.message}
+        action={
+          <Button variant="outline" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      />
     )
   }
 
   if (gifs?.length === 0 && search) {
     return (
-      <section
-        aria-label="Search results"
-        className="rounded-xl border border-border bg-card px-6 py-16 text-center"
-      >
-        <h2 className="text-lg font-semibold">No GIFs match “{search}”</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Names and tags are searched.</p>
-        <button
-          type="button"
-          onClick={onClearSearch}
-          className="mt-4 rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-muted"
-        >
-          Clear search
-        </button>
-      </section>
+      <StateMessage
+        label="Search results"
+        icon={<SearchXIcon />}
+        title={`No GIFs match “${search}”`}
+        description="Names and tags are searched."
+        action={
+          <Button variant="outline" onClick={onClearSearch}>
+            Clear search
+          </Button>
+        }
+      />
     )
   }
 
   if (!gifs || gifs.length === 0) {
     return (
-      <section
-        aria-label="Your GIFs"
-        className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-input bg-card px-6 py-20 text-center"
-      >
-        <h2 className="text-lg font-semibold">No GIFs yet</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Drop GIFs anywhere here, or use Upload GIFs. Up to 10 MB each.
-        </p>
-      </section>
+      <StateMessage
+        label="Your GIFs"
+        dashed
+        icon={<ImagePlusIcon />}
+        title="No GIFs yet"
+        description="Drop GIFs anywhere on this page, or choose them from your device. Up to 10 MB each."
+        action={
+          <Button onClick={onUpload}>
+            <UploadIcon aria-hidden />
+            Choose GIFs
+          </Button>
+        }
+      />
     )
   }
 
@@ -84,70 +93,65 @@ export function GifGrid(props: GifGridProps) {
     <ul
       aria-label="Your GIFs"
       aria-busy={isUpdating}
-      className={`${gridClass} transition-opacity ${isUpdating ? "opacity-60" : ""}`}
+      className={cn(rowsClass, "transition-opacity", isUpdating && "opacity-60")}
     >
       {gifs.map((gif) => (
-        <li key={gif.id}>
-          <GifCard gif={gif} />
-        </li>
+        <GifCard key={gif.id} gif={gif} onCopyLink={props.onCopyLink} onDelete={props.onDelete} />
       ))}
+      <RowFiller />
     </ul>
   )
 }
 
-const gridClass = "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+/** Justified rows (see `rowSizing`). The row height is the size cards start from. */
+const rowsClass = "flex flex-wrap gap-4 [--row-height:9rem] sm:[--row-height:12rem]"
 
-/** Opens the editor, keeping the current search in the URL. Takes focus back when it closes. */
-function GifCard({ gif }: { gif: GifItem }) {
-  const { search, state } = useLocation()
-  const link = useRef<HTMLAnchorElement>(null)
-  const returningHere = isReturnFrom(state, gif.id)
+/** Varied shapes, so the loading state looks like a library rather than a grid of squares. */
+const SKELETON_RATIOS = [1, 1.5, 0.75, 1.33, 1, 1.78, 0.8, 1.2]
 
-  useEffect(() => {
-    if (returningHere) link.current?.focus()
-  }, [returningHere])
+/** Takes the spare width in the last row, so its few cards keep their size instead of stretching. */
+function RowFiller() {
+  return <li aria-hidden className="grow-[10] basis-0" />
+}
 
+type StateMessageProps = {
+  icon: ReactNode
+  title: string
+  description: string
+  action: ReactNode
+  /** Names the region; alerts are announced instead. */
+  label?: string
+  role?: "alert"
+  tone?: "default" | "destructive"
+  /** A dashed outline invites dropping files. */
+  dashed?: boolean
+}
+
+function StateMessage(props: StateMessageProps) {
+  const { icon, title, description, action, label, role, tone = "default", dashed } = props
+  const Heading = role === "alert" ? "p" : "h2"
   return (
-    <Link
-      ref={link}
-      to={{ pathname: `/gifs/${gif.id}`, search }}
-      className="block overflow-hidden rounded-lg border border-border bg-card hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    <section
+      aria-label={label}
+      role={role}
+      className={cn(
+        "flex flex-col items-center rounded-2xl border bg-card px-6 py-16 text-center",
+        dashed && "border-2 border-dashed",
+        tone === "destructive" && "border-destructive/30 bg-destructive/5",
+      )}
     >
-      {/* Decorative: the link is named by the GIF's name below. */}
-      <img
-        src={gifContentUrl(gif.id)}
-        alt=""
-        loading="lazy"
-        className="aspect-square w-full bg-muted object-cover"
-      />
-      <div className="space-y-1 px-3 py-2 text-sm">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-medium" title={gif.name}>
-            {gif.name}
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {formatBytes(gif.sizeBytes)}
-          </span>
-        </div>
-        {gif.tags.length > 0 && (
-          <p className="truncate text-xs text-muted-foreground" title={gif.tags.join(", ")}>
-            {gif.tags.join(" · ")}
-          </p>
+      <span
+        aria-hidden
+        className={cn(
+          "mb-4 flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground [&_svg]:size-6",
+          tone === "destructive" && "bg-destructive/10 text-destructive",
         )}
-      </div>
-    </Link>
+      >
+        {icon}
+      </span>
+      <Heading className="text-lg font-semibold">{title}</Heading>
+      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+      <div className="mt-5">{action}</div>
+    </section>
   )
-}
-
-/** True when the editor for `id` just closed (see `useCloseEditor` in GifEditor.tsx). */
-function isReturnFrom(state: unknown, id: string): boolean {
-  return typeof state === "object" && state !== null && "focusGifId" in state
-    ? state.focusGifId === id
-    : false
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1000) return `${bytes} B`
-  if (bytes < 1_000_000) return `${(bytes / 1000).toFixed(0)} KB`
-  return `${(bytes / 1_000_000).toFixed(1)} MB`
 }

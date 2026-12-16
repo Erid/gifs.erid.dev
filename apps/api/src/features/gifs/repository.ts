@@ -32,7 +32,13 @@ export function createGifRepository(db: Database) {
 
     async insertForOwner(
       ownerId: string,
-      values: { storageKey: string; name: string; sizeBytes: number },
+      values: {
+        storageKey: string
+        name: string
+        sizeBytes: number
+        width: number
+        height: number
+      },
     ): Promise<GifRow> {
       const [row] = await db
         .insert(gifs)

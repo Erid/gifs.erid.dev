@@ -18,6 +18,9 @@ export const gifs = pgTable(
       .notNull()
       .default(sql`'{}'::text[]`),
     sizeBytes: integer("size_bytes").notNull(),
+    /** Logical screen size in pixels. Null for GIFs uploaded before it was recorded. */
+    width: integer("width"),
+    height: integer("height"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** Set on the first share request (phase 3). Never sent in list or edit responses. */
     shareToken: text("share_token").unique(),

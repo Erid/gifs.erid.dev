@@ -12,7 +12,7 @@ const app = createTestApp(storage)
 describe("GIF upload and listing", () => {
   it("uploads a GIF, lists it, and serves its bytes privately", async () => {
     const { cookie } = await signUp(app)
-    const gif = makeGif({ frames: 2 })
+    const gif = makeGif({ frames: 2, width: 6, height: 3 })
 
     const upload = await uploadGif(app, cookie, gif, "party.gif")
     expect(upload.status).toBe(201)
@@ -22,6 +22,8 @@ describe("GIF upload and listing", () => {
       name: "party.gif",
       tags: [],
       sizeBytes: gif.length,
+      width: 6,
+      height: 3,
       createdAt: expect.any(String),
       isShared: false,
     })

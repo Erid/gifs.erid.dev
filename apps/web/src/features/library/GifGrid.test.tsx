@@ -1,18 +1,13 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ComponentProps } from "react"
-import { MemoryRouter } from "react-router"
+import { MemoryRouter, type InitialEntry } from "react-router"
 import { describe, expect, it, vi } from "vitest"
+import { gifItem } from "../../../test/fixtures"
+import { aspectRatio } from "./GifCard"
 import { GifGrid } from "./GifGrid"
 
-const gif = {
-  id: "7f1c0c3e-0000-4000-8000-000000000001",
-  name: "party.gif",
-  tags: ["fun", "cats"],
-  sizeBytes: 2_500_000,
-  createdAt: "2026-12-15T12:00:00.000Z",
-  isShared: false,
-}
+const gif = gifItem({ tags: ["fun", "cats"], sizeBytes: 2_500_000 })
 
 describe("GifGrid", () => {
   it("shows a loading state", () => {
@@ -23,9 +18,12 @@ describe("GifGrid", () => {
     )
   })
 
-  it("shows the empty library", () => {
-    renderGrid({ gifs: [] })
+  it("shows the empty library with a way to choose files", async () => {
+    const onUpload = vi.fn()
+    renderGrid({ gifs: [], onUpload })
     expect(screen.getByRole("heading", { name: "No GIFs yet" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Choose GIFs" }))
+    expect(onUpload).toHaveBeenCalled()
   })
 
   it("tells an empty search apart from an empty library, and clears it", async () => {
@@ -54,22 +52,36 @@ describe("GifGrid", () => {
     )
     expect(link).toHaveTextContent("2.5 MB")
     expect(link).toHaveTextContent("fun · cats")
+    expect(link).not.toHaveTextContent("Shared")
+  })
+
+  it("marks shared GIFs", () => {
+    renderGrid({ gifs: [gifItem({ isShared: true })] })
+    expect(screen.getByRole("link", { name: /party\.gif/ })).toHaveTextContent("Shared")
+  })
+
+  it("copies a GIF's link from the card", async () => {
+    const onCopyLink = vi.fn()
+    renderGrid({ gifs: [gif], onCopyLink })
+    await userEvent.click(screen.getByRole("button", { name: "Copy link to party.gif" }))
+    expect(onCopyLink).toHaveBeenCalledWith(gif)
+  })
+
+  it("offers edit and delete in the card's menu", async () => {
+    const onDelete = vi.fn()
+    renderGrid({ gifs: [gif], onDelete }, "/?q=par")
+    await userEvent.click(screen.getByRole("button", { name: "More actions for party.gif" }))
+    const menu = await screen.findByRole("menu")
+    expect(within(menu).getByRole("menuitem", { name: "Edit" })).toHaveAttribute(
+      "href",
+      `/gifs/${gif.id}?q=par`,
+    )
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Delete…" }))
+    expect(onDelete).toHaveBeenCalledWith(gif)
   })
 
   it("gives focus back to the card whose editor just closed", () => {
-    render(
-      <MemoryRouter initialEntries={[{ pathname: "/", state: { focusGifId: gif.id } }]}>
-        <GifGrid
-          gifs={[gif]}
-          isPending={false}
-          error={null}
-          onRetry={vi.fn()}
-          search=""
-          isUpdating={false}
-          onClearSearch={vi.fn()}
-        />
-      </MemoryRouter>,
-    )
+    renderGrid({ gifs: [gif] }, { pathname: "/", state: { focusGifId: gif.id } })
     expect(screen.getByRole("link", { name: /party\.gif/ })).toHaveFocus()
   })
 
@@ -79,9 +91,18 @@ describe("GifGrid", () => {
   })
 })
 
-function renderGrid(props: Partial<ComponentProps<typeof GifGrid>>, url = "/") {
+describe("aspectRatio", () => {
+  it("keeps a GIF's proportions within limits, and squares unknown sizes", () => {
+    expect(aspectRatio({ width: 480, height: 270 })).toBeCloseTo(16 / 9)
+    expect(aspectRatio({ width: 3000, height: 100 })).toBe(2.5)
+    expect(aspectRatio({ width: 100, height: 3000 })).toBe(0.5)
+    expect(aspectRatio({ width: null, height: null })).toBe(1)
+  })
+})
+
+function renderGrid(props: Partial<ComponentProps<typeof GifGrid>>, entry: InitialEntry = "/") {
   return render(
-    <MemoryRouter initialEntries={[url]}>
+    <MemoryRouter initialEntries={[entry]}>
       <GifGrid
         gifs={[]}
         isPending={false}
@@ -90,6 +111,9 @@ function renderGrid(props: Partial<ComponentProps<typeof GifGrid>>, url = "/") {
         search=""
         isUpdating={false}
         onClearSearch={vi.fn()}
+        onUpload={vi.fn()}
+        onCopyLink={vi.fn()}
+        onDelete={vi.fn()}
         {...props}
       />
     </MemoryRouter>,

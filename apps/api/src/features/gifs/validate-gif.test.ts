@@ -4,11 +4,16 @@ import { MAX_GIF_DIMENSION, validateGif } from "./validate-gif"
 
 describe("validateGif", () => {
   it("accepts a static GIF", () => {
-    expect(validateGif(makeGif())).toEqual({ ok: true, frames: 1 })
+    expect(validateGif(makeGif())).toEqual({ ok: true, frames: 1, width: 4, height: 4 })
   })
 
   it("accepts an animated GIF and counts its frames", () => {
-    expect(validateGif(makeGif({ frames: 5 }))).toEqual({ ok: true, frames: 5 })
+    expect(validateGif(makeGif({ frames: 5 }))).toEqual({
+      ok: true,
+      frames: 5,
+      width: 4,
+      height: 4,
+    })
   })
 
   it("accepts the older GIF87a signature", () => {
@@ -23,6 +28,10 @@ describe("validateGif", () => {
     ["an empty file", new Uint8Array()],
   ])("rejects %s", (_, bytes) => {
     expect(validateGif(bytes).ok).toBe(false)
+  })
+
+  it("reports the logical screen size", () => {
+    expect(validateGif(makeGif({ width: 16, height: 9 }))).toMatchObject({ width: 16, height: 9 })
   })
 
   it("rejects a GIF cut short at any point", () => {

@@ -2,7 +2,9 @@ export const MAX_GIF_BYTES = 10_000_000
 export const MAX_GIF_DIMENSION = 8192
 export const MAX_GIF_FRAMES = 10_000
 
-export type GifCheck = { ok: true; frames: number } | { ok: false; reason: string }
+/** A valid GIF reports its logical screen size, which the grid uses to keep the aspect ratio. */
+export type GifCheck =
+  { ok: true; frames: number; width: number; height: number } | { ok: false; reason: string }
 
 /**
  * Checks that bytes form a complete, well-structured GIF without decoding pixels: the header,
@@ -11,7 +13,7 @@ export type GifCheck = { ok: true; frames: number } | { ok: false; reason: strin
  */
 export function validateGif(bytes: Uint8Array): GifCheck {
   try {
-    return { ok: true, frames: readGif(new ByteReader(bytes)) }
+    return { ok: true, ...readGif(new ByteReader(bytes)) }
   } catch (error) {
     if (error instanceof InvalidGif) return { ok: false, reason: error.message }
     throw error
@@ -24,7 +26,7 @@ const EXTENSION = 0x21
 const IMAGE = 0x2c
 const TRAILER = 0x3b
 
-function readGif(reader: ByteReader): number {
+function readGif(reader: ByteReader): { frames: number; width: number; height: number } {
   const signature = reader.ascii(6)
   if (signature !== "GIF87a" && signature !== "GIF89a") {
     throw new InvalidGif("The file is not a GIF.")
@@ -54,7 +56,7 @@ function readGif(reader: ByteReader): number {
   }
 
   if (frames === 0) throw new InvalidGif("The GIF has no frames.")
-  return frames
+  return { frames, width, height }
 }
 
 function readImage(reader: ByteReader) {

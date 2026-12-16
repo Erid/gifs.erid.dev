@@ -111,7 +111,7 @@ Use strict TypeScript in both workspaces. Map database rows to responses explici
 
 GIF routes require authentication; the share route is anonymous. `GET /health` is public and returns 200 when the database answers, 503 otherwise. Ownership comes from the authenticated user. Return 401 for missing or invalid credentials and 404 for absent or foreign resources. Errors from our routes use `{"error":{"code":"INVALID_GIF","message":"Choose a valid GIF."}}` with a stable code and a safe message. Use 400 for invalid input, 429 for rate limits and 503 for temporary storage outages. Better Auth routes use Better Auth's own error format, documented at `/auth/reference`.
 
-A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Items also carry `isShared` (boolean); the link itself is never in an item. Upload and edit return the item directly. Sharing returns `{"url":"https://example.org/s/…"}`.
+A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer), `width` and `height` (pixels, `null` for GIFs uploaded before sizes were recorded) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Items also carry `isShared` (boolean); the link itself is never in an item. Upload and edit return the item directly. Sharing returns `{"url":"https://example.org/s/…"}`.
 
 Use multipart field `file` exactly once. Start with the filename stripped of path components and an empty tag list. PATCH accepts one or both of `name` and `tags`; omitted fields keep their values. Trim names and require 1–255 characters. Accept up to 20 tags of up to 50 characters each after trimming. Preserve the first spelling of case-insensitive duplicates. Reject unknown fields. Validate on the server and mirror the rules in the editor.
 
@@ -140,7 +140,7 @@ Use multipart field `file` exactly once. Start with the filename stripped of pat
 
 ## Data and access
 
-One row per GIF: UUID, owner ID referencing the auth user (cascade on delete), immutable unique storage key, display name, text array of tags, byte count, creation time and nullable unique share token. Index owner and creation time. Trim edits, discard blank tags and deduplicate. Keep the token and storage key out of list and edit responses.
+One row per GIF: UUID, owner ID referencing the auth user (cascade on delete), immutable unique storage key, display name, text array of tags, byte count, pixel width and height (read by the validator; nullable for older rows), creation time and nullable unique share token. Index owner and creation time. Trim edits, discard blank tags and deduplicate. Keep the token and storage key out of list and edit responses.
 
 Search scopes by owner first, then tests whether the lowercased input occurs in the lowercased name or in any single tag, using a literal substring operation. Empty input lists everything the caller owns. Percent and underscore are literal.
 
