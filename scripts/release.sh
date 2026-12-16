@@ -48,9 +48,10 @@ step() {
   "$@"
 }
 
-# New custom domains can take a minute to get their certificate, so retry briefly.
+# A new custom domain gets its certificate a few minutes after the first deploy (about five for
+# api.gifs.erid.dev), so retry for up to about six minutes.
 curl_quietly() {
-  curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "$1"
+  curl --fail --silent --show-error --retry 36 --retry-delay 10 --retry-all-errors "$1"
 }
 
 check_web_app() {

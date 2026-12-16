@@ -37,6 +37,8 @@ pnpm release
 4. builds the web app against `https://api.gifs.erid.dev` and deploys it;
 5. checks `https://api.gifs.erid.dev/health` and that `https://gifs.erid.dev/` returns the app.
 
+On the first release, Cloudflare issues each custom domain's certificate a few minutes after the deploy. The API host took about five minutes: until then, requests fail with a TLS handshake error, and the check keeps retrying for about six minutes.
+
 Migrations run before the new API code goes live, and the API that is still running keeps serving during that time. Write migrations that the previous release can live with: add tables and nullable columns, and remove old ones in a later release.
 
 ## Operate
