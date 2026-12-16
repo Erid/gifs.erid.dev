@@ -2,7 +2,7 @@
 
 A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL serves the GIF directly and stays valid through edits. Deleting the GIF revokes the link.
 
-**Status — phase 3.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. Automated end-to-end tests, CI and the demo video come next in the [delivery plan](docs/plan.md).
+**Status — phase 3.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. Playwright journeys and GitLab CI cover them. The demo video comes next in the [delivery plan](docs/plan.md).
 
 ## Run it locally
 
@@ -16,7 +16,8 @@ Then, from the repository root:
 
 ```sh
 pnpm install
-pnpm run setup   # creates apps/api/.dev.vars, starts Postgres, applies migrations; safe to repeat
+pnpm run setup   # creates apps/api/.dev.vars, starts Postgres, applies migrations, installs the
+                 # Playwright test browser; safe to repeat
 pnpm dev         # API on http://localhost:8787, web app on http://localhost:5173
 ```
 
@@ -44,6 +45,8 @@ Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its da
 | `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier                          |
 | `pnpm --filter api fixtures`       | Regenerate the sample files in `tests/fixtures/`                                          |
 | `pnpm --filter api sweep`          | Run the hourly orphan sweep now, against a running `pnpm dev`                             |
+| `pnpm e2e`                         | Playwright journeys in Chromium against isolated data (see below)                         |
+| `pnpm e2e --grep @smoke`           | Only the quick smoke journey, as merge requests run it                                    |
 
 ### Calling the API from another client
 
@@ -62,6 +65,16 @@ curl -X POST http://localhost:8787/gifs/<id>/share-link -H 'authorization: Beare
 curl -i <url from the previous response>   # anonymous
 ```
 
+### End-to-end tests
+
+`pnpm e2e` needs Postgres running (`pnpm db:up`) and nothing else. It never touches your data:
+
+- It creates a throwaway database (`gifshare_e2e_…`) and a temporary storage folder, and removes both when it finishes, pass or fail.
+- It starts its own API on port 8788 and web app on 5174, so `pnpm dev` can keep running.
+- When a journey fails, its trace, screenshot and video stay in `tests/e2e/test-results/`. Open the report with `pnpm exec playwright show-report tests/e2e/playwright-report`, or one trace with `pnpm exec playwright show-trace <path>/trace.zip`.
+
+GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `main`, the smoke journey on merge requests and every journey on `main`.
+
 ## Scope notes
 
 - The UI was built from scratch to the brief's layout instead of starting from the sample mockup.
@@ -76,7 +89,7 @@ curl -i <url from the previous response>   # anonymous
 | [Delivery plan](docs/plan.md)        | The next phase, commands and acceptance checks.                                                                                             |
 | [Contributor rules](AGENTS.md)       | How to change the code and verify it. Codex and Antigravity read this file directly. Claude Code imports it through [CLAUDE.md](CLAUDE.md). |
 
-## Five-minute walkthrough once implemented
+## Five-minute walkthrough
 
 1. Register locally, sign out and sign back in. Drag files over the main area and check the drop indicator. Drop two GIFs and a text file together. Watch each upload finish independently. Clear the finished rows and confirm the GIFs remain in the library.
 2. Click one GIF, rename it and add a unique tag. Use the search bar above the list to find part of its name, then part of the tag. Remove the tag and check the result disappears. Clear the search.
@@ -84,4 +97,4 @@ curl -i <url from the previous response>   # anonymous
 4. Register a second account in a separate browser session. Its library starts empty. The public link still works.
 5. Delete the original GIF as its owner. A fresh request to the shared URL should return HTTP 404.
 
-The submission will include small, redistributable sample files alongside the E2E tests so this walkthrough works from a fresh clone.
+Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps.

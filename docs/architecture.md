@@ -78,6 +78,16 @@ The web app has three layers:
 
 Distinguish loading, empty library, no matches and request failure. The editor has name, removable tags, Save, Cancel, Create or copy link, and Delete with confirmation. Keep failed edits available for correction.
 
+## Testing
+
+| Layer                        | Runs                                                                                                                | Covers                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API unit and route tests     | Vitest on Node, `createApp(deps)` with memory storage and memory rate limits, a throwaway Postgres database per run | Validation, search, editing rules, ownership, sharing, deletion, sweep, rate limits, storage contract (memory and local R2)                          |
+| Web component and hook tests | Vitest with jsdom; the real typed client against a stubbed `fetch`                                                  | Upload queue, drop zone, grid states, search box, editor, optimistic updates and rollback                                                            |
+| End-to-end journeys          | Playwright in Chromium against `wrangler dev` and Vite                                                              | Mixed drops, keyboard upload, sharing through edits, stop sharing and deletion with separate sessions, a failed save, keyboard focus, a small screen |
+
+`pnpm e2e` (`tests/e2e/run.ts`) owns its data. It creates a `gifshare_e2e_…` database and a temporary storage folder, passes them to `wrangler dev` with `--var` and `--persist-to`, and removes both afterwards, keeping Playwright's traces on failure. Its servers use ports 8788 and 5174, and Vite runs in its own `e2e` mode, so it never collides with `pnpm dev`. CI runs `pnpm check` everywhere, the `@smoke` journey on merge requests and every journey on `main`.
+
 ## Where code lives
 
 | Path                       | Responsibility                                                          |

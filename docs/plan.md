@@ -43,10 +43,14 @@ The brief estimates 20 hours. The budgets below are planning targets. Confirm th
 
 ### 4. Verify the integrated app · 4 hours
 
-- [ ] Keep Vitest coverage alongside features. Exercise validation, search, queue transitions and ownership. Add Playwright journeys for mixed uploads and sharing through edits and deletion using separate browser sessions.
-- [ ] Run E2E against an isolated test database and storage directory. On failure retain traces and clean up only test resources. Confirm developer data survives.
-- [ ] Add GitLab CI checks for merge requests and main. Run Chromium smoke tests on merge requests and the full suite on main. If runner quota is tight, keep E2E on main.
-- [ ] **Exit check** — Run the checks and the [reviewer walkthrough](../README.md) from a clean clone. Verify keyboard access, small screens and a failed network request. Fix failures before spending time on extra tooling.
+- [x] Keep Vitest coverage alongside features. Exercise validation, search, queue transitions and ownership. Add Playwright journeys for mixed uploads and sharing through edits and deletion using separate browser sessions.
+  - Six journeys in `tests/e2e/` (upload, share, resilience). An audit of the Vitest suites found no gaps worth adding. Chromium only, by decision.
+- [x] Run E2E against an isolated test database and storage directory. On failure retain traces and clean up only test resources. Confirm developer data survives.
+  - `tests/e2e/run.ts` creates and always removes a throwaway database and storage folder; traces, video and the report stay on failure (checked with a deliberate failure). Ran beside `pnpm dev`: dev rows and stored files unchanged, dev servers unaffected. Two collisions found and fixed on the way: a fixed inspector port, and Vite 8's one-dev-server lock (E2E now uses `--mode e2e`).
+- [x] Add GitLab CI checks for merge requests and main. Run Chromium smoke tests on merge requests and the full suite on main. If runner quota is tight, keep E2E on main.
+  - `.gitlab-ci.yml` uses the Playwright image and a Postgres service. Parsed locally; not yet run on GitLab.
+- [x] **Exit check** — Run the checks and the [reviewer walkthrough](../README.md) from a clean clone. Verify keyboard access, small screens and a failed network request. Fix failures before spending time on extra tooling.
+  - From a fresh clone: `pnpm install --frozen-lockfile`, `pnpm run setup`, `pnpm check` and `pnpm e2e` passed, then the walkthrough in Chrome against its `pnpm dev`. Keyboard open, edit and Esc return focus to the card. At 390×844 nothing overflows and the editor fits. A failed save rolls back and keeps the typed name. The failed-save message still shows the browser's raw "Failed to fetch", and a dead link returns a JSON 404; both are left for polish.
 
 ### 5. Record and submit · 2 hours reserved
 

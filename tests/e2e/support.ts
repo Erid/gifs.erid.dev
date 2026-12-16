@@ -1,0 +1,74 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
+import { expect, type Page } from "@playwright/test"
+
+export const API_URL = "http://localhost:8788"
+
+/** A sample file from tests/fixtures, ready for `setInputFiles` or `dropFiles`. */
+export type SampleFile = { name: string; mimeType: string; buffer: Buffer }
+
+export function sample(fixture: string, name = fixture): SampleFile {
+  const buffer = readFileSync(join(import.meta.dirname, "../fixtures", fixture))
+  return { name, mimeType: "image/gif", buffer }
+}
+
+/**
+ * Creates a fresh account through the sign-in page and waits for the library. Better Auth allows
+ * three sign-ups per 10 seconds from one address, so a refusal waits and tries again.
+ */
+export async function signUp(page: Page): Promise<void> {
+  const email = `e2e-${crypto.randomUUID()}@example.test`
+  const password = `pw-${crypto.randomUUID()}`
+  await page.goto("/sign-in")
+  await page.getByRole("button", { name: "Create an account" }).click()
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Password").fill(password)
+
+  for (let attempt = 1; ; attempt++) {
+    await page.getByRole("button", { name: "Create account" }).click()
+    const signOut = page.getByRole("button", { name: "Sign out" })
+    const limited = page.getByRole("alert").filter({ hasText: /too many requests/i })
+    await expect(signOut.or(limited)).toBeVisible()
+    if (await signOut.isVisible()) return
+    if (attempt === 3) throw new Error("Sign-up stayed rate-limited.")
+    await page.waitForTimeout(10_000)
+  }
+}
+
+/** Uploads through the hidden file input, the path the "Upload GIFs" button opens. */
+export async function chooseFiles(page: Page, files: SampleFile[]): Promise<void> {
+  await page.getByTestId("file-input").setInputFiles(files)
+}
+
+/** Drags files over the library and drops them, as a person would from their desktop. */
+export async function dropFiles(page: Page, files: SampleFile[]): Promise<void> {
+  const payload = files.map((file) => ({
+    name: file.name,
+    type: file.mimeType,
+    base64: file.buffer.toString("base64"),
+  }))
+  const dataTransfer = await page.evaluateHandle((items) => {
+    const transfer = new DataTransfer()
+    for (const item of items) {
+      const bytes = Uint8Array.from(atob(item.base64), (char) => char.charCodeAt(0))
+      transfer.items.add(new File([bytes], item.name, { type: item.type }))
+    }
+    return transfer
+  }, payload)
+  const main = page.locator("main")
+  await main.dispatchEvent("dragenter", { dataTransfer })
+  await expect(page.getByText("Drop GIFs to upload")).toBeVisible()
+  await main.dispatchEvent("drop", { dataTransfer })
+  await expect(page.getByText("Drop GIFs to upload")).toBeHidden()
+}
+
+/** The library's GIF cards, by their visible names. */
+export function cards(page: Page) {
+  return page.getByRole("list", { name: "Your GIFs" }).getByRole("link")
+}
+
+export function uploadRow(page: Page, name: string) {
+  return page.getByRole("region", { name: "Uploads" }).getByRole("listitem").filter({
+    hasText: name,
+  })
+}

@@ -1,4 +1,6 @@
 # Local dependencies only. The API and web app run with `pnpm dev`.
+# A fixed project name, so every checkout of this repository shares one Postgres container.
+name: gif-share
 services:
   db:
     image: postgres:17.6-alpine

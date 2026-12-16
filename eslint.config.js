@@ -8,7 +8,13 @@ import tseslint from "typescript-eslint"
 
 export default defineConfig(
   {
-    ignores: ["**/dist/", "**/.wrangler/", "**/worker-configuration.d.ts"],
+    ignores: [
+      "**/dist/",
+      "**/.wrangler/",
+      "**/worker-configuration.d.ts",
+      "tests/e2e/test-results/",
+      "tests/e2e/playwright-report/",
+    ],
   },
   {
     extends: [js.configs.recommended, tseslint.configs.recommended],
@@ -30,7 +36,7 @@ export default defineConfig(
     extends: [reactHooks.configs.flat.recommended],
   },
   {
-    files: ["apps/api/**/*.ts", "*.js"],
+    files: ["apps/api/**/*.ts", "tests/e2e/**/*.ts", "*.js"],
     languageOptions: { globals: globals.node },
   },
   // Last: turn off rules that conflict with Prettier's formatting.

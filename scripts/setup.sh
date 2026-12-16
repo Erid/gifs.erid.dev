@@ -19,6 +19,7 @@ create_dev_vars
 pnpm db:up
 pnpm db:migrate
 pnpm generate
+pnpm e2e:install
 
 echo
 echo "Setup complete. Run 'pnpm dev', then open http://localhost:5173."
