@@ -19,7 +19,7 @@ export function UploadSheet({ entries, onClearFinished }: UploadSheetProps) {
   return (
     <section
       aria-label="Uploads"
-      className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-xl border border-b-0 border-slate-200 bg-white shadow-lg sm:right-4 sm:left-auto sm:mx-0"
+      className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-xl border border-b-0 border-border bg-card shadow-lg sm:right-4 sm:left-auto sm:mx-0"
     >
       <div className="flex items-center justify-between gap-2 px-4 py-3">
         <button
@@ -36,7 +36,7 @@ export function UploadSheet({ entries, onClearFinished }: UploadSheetProps) {
           type="button"
           onClick={onClearFinished}
           disabled={!hasFinished}
-          className="rounded-md px-2 py-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50 disabled:text-slate-400 disabled:hover:bg-transparent"
+          className="rounded-md px-2 py-1 text-sm font-medium text-primary hover:bg-accent disabled:text-muted-foreground/60 disabled:hover:bg-transparent"
         >
           Clear finished
         </button>
@@ -47,7 +47,7 @@ export function UploadSheet({ entries, onClearFinished }: UploadSheetProps) {
       {expanded && (
         <ul
           id={listId}
-          className="max-h-64 divide-y divide-slate-100 overflow-y-auto border-t border-slate-100"
+          className="max-h-64 divide-y divide-border overflow-y-auto border-t border-border"
         >
           {entries.map((entry) => (
             <UploadRow key={entry.id} entry={entry} />
@@ -73,15 +73,12 @@ function UploadRow({ entry }: { entry: UploadEntry }) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={percent}
-          className="h-1.5 overflow-hidden rounded-full bg-slate-100"
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
         >
-          <div
-            className="h-full bg-indigo-500 transition-[width]"
-            style={{ width: `${percent}%` }}
-          />
+          <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
         </div>
       )}
-      {entry.error && <p className="text-red-700">{entry.error}</p>}
+      {entry.error && <p className="text-destructive">{entry.error}</p>}
     </li>
   )
 }
@@ -102,9 +99,9 @@ function statusLabel(entry: UploadEntry, percent: number): string {
 }
 
 const statusClass: Record<UploadEntry["status"], string> = {
-  queued: "shrink-0 text-slate-500",
-  uploading: "shrink-0 text-slate-600 tabular-nums",
-  processing: "shrink-0 text-slate-600",
-  uploaded: "shrink-0 font-medium text-emerald-700",
-  failed: "shrink-0 font-medium text-red-700",
+  queued: "shrink-0 text-muted-foreground",
+  uploading: "shrink-0 text-muted-foreground tabular-nums",
+  processing: "shrink-0 text-muted-foreground",
+  uploaded: "shrink-0 font-medium text-success",
+  failed: "shrink-0 font-medium text-destructive",
 }

@@ -51,7 +51,7 @@ function NotFoundPage() {
   return (
     <FullPageMessage>
       <p>This page doesn't exist.</p>
-      <Link to="/" className="mt-2 inline-block font-medium text-indigo-600 hover:underline">
+      <Link to="/" className="mt-2 inline-block font-medium text-primary hover:underline">
         Go to your library
       </Link>
     </FullPageMessage>
@@ -60,7 +60,7 @@ function NotFoundPage() {
 
 function FullPageMessage({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4 text-center text-slate-600">
+    <main className="flex min-h-screen flex-col items-center justify-center p-4 text-center text-muted-foreground">
       {children}
     </main>
   )

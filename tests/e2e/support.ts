@@ -26,10 +26,10 @@ export async function signUp(page: Page): Promise<void> {
 
   for (let attempt = 1; ; attempt++) {
     await page.getByRole("button", { name: "Create account" }).click()
-    const signOut = page.getByRole("button", { name: "Sign out" })
+    const accountMenu = page.getByRole("button", { name: /Account menu/ })
     const limited = page.getByRole("alert").filter({ hasText: /too many requests/i })
-    await expect(signOut.or(limited)).toBeVisible()
-    if (await signOut.isVisible()) return
+    await expect(accountMenu.or(limited)).toBeVisible()
+    if (await accountMenu.isVisible()) return
     if (attempt === 3) throw new Error("Sign-up stayed rate-limited.")
     await page.waitForTimeout(10_000)
   }

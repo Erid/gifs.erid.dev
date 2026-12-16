@@ -39,19 +39,19 @@ export function TagInput({ tags, onChange }: TagInputProps) {
       <label htmlFor={inputId} className="block text-sm font-medium">
         Tags
       </label>
-      <div className="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-slate-300 bg-white px-2 py-1.5 focus-within:outline-2 focus-within:outline-indigo-600">
+      <div className="mt-1 flex flex-wrap items-center gap-2 rounded-md border border-input bg-card px-2 py-1.5 focus-within:outline-2 focus-within:outline-ring">
         <ul aria-label="Current tags" className="contents">
           {tags.map((tag) => (
             <li
               key={tag}
-              className="flex items-center gap-1 rounded-full bg-indigo-50 py-0.5 pr-1 pl-2.5 text-sm text-indigo-800"
+              className="flex items-center gap-1 rounded-full bg-accent py-0.5 pr-1 pl-2.5 text-sm text-primary"
             >
               {tag}
               <button
                 type="button"
                 aria-label={`Remove tag ${tag}`}
                 onClick={() => onChange(tags.filter((existing) => existing !== tag))}
-                className="rounded-full px-1.5 leading-5 hover:bg-indigo-100"
+                className="rounded-full px-1.5 leading-5 hover:bg-accent"
               >
                 ×
               </button>
@@ -74,7 +74,7 @@ export function TagInput({ tags, onChange }: TagInputProps) {
         />
       </div>
       {error && (
-        <p id={errorId} role="alert" className="mt-1 text-sm text-red-700">
+        <p id={errorId} role="alert" className="mt-1 text-sm text-destructive">
           {error}
         </p>
       )}

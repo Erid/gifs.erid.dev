@@ -47,9 +47,9 @@ export function DropZone({ onFiles, children }: DropZoneProps) {
       {depth > 0 && (
         <div
           role="status"
-          className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-4 border-dashed border-indigo-400 bg-indigo-50/90"
+          className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-4 border-dashed border-primary bg-accent/90"
         >
-          <p className="text-lg font-semibold text-indigo-700">Drop GIFs to upload</p>
+          <p className="text-lg font-semibold text-primary">Drop GIFs to upload</p>
         </div>
       )}
     </div>

@@ -46,7 +46,7 @@ export function AuthPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm">
         <h1 className="text-xl font-semibold">
           {isSignUp ? "Create your account" : "Sign in to GIF Share"}
         </h1>
@@ -80,7 +80,7 @@ export function AuthPage() {
               className={inputClass}
             />
             {isSignUp && (
-              <p id={ids.hint} className="text-xs text-slate-500">
+              <p id={ids.hint} className="text-xs text-muted-foreground">
                 {PASSWORD_MIN_LENGTH} to {PASSWORD_MAX_LENGTH} characters.
               </p>
             )}
@@ -89,7 +89,7 @@ export function AuthPage() {
             <p
               id={ids.error}
               role="alert"
-              className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
             >
               {error}
             </p>
@@ -97,17 +97,17 @@ export function AuthPage() {
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-60"
+            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
           >
             {pending ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}
           </button>
         </form>
-        <p className="mt-4 text-center text-sm text-slate-600">
+        <p className="mt-4 text-center text-sm text-muted-foreground">
           {isSignUp ? "Already have an account?" : "New here?"}{" "}
           <button
             type="button"
             onClick={switchMode}
-            className="font-medium text-indigo-600 hover:underline"
+            className="font-medium text-primary hover:underline"
           >
             {isSignUp ? "Sign in" : "Create an account"}
           </button>
@@ -118,7 +118,7 @@ export function AuthPage() {
 }
 
 const inputClass =
-  "block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-2 focus:outline-indigo-200"
+  "block w-full rounded-md border border-input px-3 py-2 text-sm focus:border-ring focus:outline-2 focus:outline-ring/50"
 
 /** Mirrors the API's rules so most mistakes are caught before a request. */
 function validate(mode: Mode, email: string, password: string): string | undefined {

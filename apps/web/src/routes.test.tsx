@@ -59,7 +59,8 @@ describe("routes", () => {
     const queryClient = renderAt("/")
     queryClient.setQueryData(["user", "user-1", "gifs"], ["cached"])
 
-    await userEvent.click(screen.getByRole("button", { name: "Sign out" }))
+    await userEvent.click(screen.getByRole("button", { name: /Account menu/ }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }))
 
     expect(authClient.signOut).toHaveBeenCalled()
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0)

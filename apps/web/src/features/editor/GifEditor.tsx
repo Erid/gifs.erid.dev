@@ -28,7 +28,7 @@ export function GifEditor() {
       {gif.data ? (
         <EditorForm key={gif.data.id} gif={gif.data} userId={user.id} onDone={close} />
       ) : gif.isPending ? (
-        <p className="p-6 text-sm text-slate-600">Loading…</p>
+        <p className="p-6 text-sm text-muted-foreground">Loading…</p>
       ) : (
         <EditorProblem error={gif.error} onRetry={() => void gif.refetch()} />
       )}
@@ -63,7 +63,7 @@ function EditorDialog({ children, onClose }: { children: ReactNode; onClose: () 
       ref={dialog}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl bg-white p-0 shadow-xl outline-none backdrop:bg-slate-900/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl bg-card p-0 shadow-xl outline-none backdrop:bg-black/50"
     >
       <h2 id={titleId} className="sr-only">
         Edit GIF
@@ -86,7 +86,7 @@ function EditorProblem({ error, onRetry }: { error: Error | null; onRetry: () =>
             Try again
           </button>
         )}
-        <Link to="/" className="font-medium text-indigo-600 hover:underline">
+        <Link to="/" className="font-medium text-primary hover:underline">
           Back to your library
         </Link>
       </div>
@@ -119,7 +119,7 @@ function EditorForm({ gif, userId, onDone }: EditorFormProps) {
       <img
         src={gifContentUrl(gif.id)}
         alt=""
-        className="mx-auto max-h-60 rounded-md bg-slate-100 object-contain"
+        className="mx-auto max-h-60 rounded-md bg-muted object-contain"
       />
 
       <div>
@@ -132,10 +132,10 @@ function EditorForm({ gif, userId, onDone }: EditorFormProps) {
           onChange={(event) => setName(event.target.value)}
           aria-invalid={problem ? true : undefined}
           aria-describedby={problem ? nameErrorId : undefined}
-          className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="mt-1 block w-full rounded-md border border-input px-3 py-2 text-sm"
         />
         {problem && (
-          <p id={nameErrorId} className="mt-1 text-sm text-red-700">
+          <p id={nameErrorId} className="mt-1 text-sm text-destructive">
             {problem}
           </p>
         )}
@@ -144,7 +144,7 @@ function EditorForm({ gif, userId, onDone }: EditorFormProps) {
       <TagInput tags={tags} onChange={setTags} />
 
       {update.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           Couldn't save: {update.error.message}
         </p>
       )}
@@ -195,8 +195,8 @@ function ShareSection({ gif, userId }: { gif: GifItem; userId: string }) {
 
   const error = share.error ?? stop.error
   return (
-    <section aria-label="Public link" className="space-y-2 border-t border-slate-200 pt-4">
-      <p className="text-sm text-slate-600">
+    <section aria-label="Public link" className="space-y-2 border-t border-border pt-4">
+      <p className="text-sm text-muted-foreground">
         {gif.isShared
           ? "Anyone with the link can view this GIF."
           : "Only you can see this GIF. Create a link to share it."}
@@ -224,7 +224,7 @@ function ShareSection({ gif, userId }: { gif: GifItem; userId: string }) {
           </button>
         )}
       </div>
-      <p aria-live="polite" className="text-sm text-green-700">
+      <p aria-live="polite" className="text-sm text-success">
         {copied === "copied" ? "Link copied." : ""}
       </p>
       {copied && copied !== "copied" && (
@@ -233,11 +233,11 @@ function ShareSection({ gif, userId }: { gif: GifItem; userId: string }) {
           aria-label="Public link"
           value={copied.url}
           onFocus={(event) => event.target.select()}
-          className="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="block w-full rounded-md border border-input px-3 py-2 text-sm"
         />
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {error.message}
         </p>
       )}
@@ -254,7 +254,7 @@ function DeleteSection(props: { gif: GifItem; userId: string; onDeleted: () => v
   const [kept, setKept] = useState(false)
 
   return (
-    <section aria-label="Delete" className="space-y-2 border-t border-slate-200 pt-4">
+    <section aria-label="Delete" className="space-y-2 border-t border-border pt-4">
       {confirming ? (
         <>
           <p className="text-sm font-medium">
@@ -294,7 +294,7 @@ function DeleteSection(props: { gif: GifItem; userId: string; onDeleted: () => v
         </button>
       )}
       {remove.error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {remove.error.message}
         </p>
       )}
@@ -303,9 +303,9 @@ function DeleteSection(props: { gif: GifItem; userId: string; onDeleted: () => v
 }
 
 const secondaryButton =
-  "rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100 disabled:opacity-50"
+  "rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
 const primaryButton =
-  "rounded-md bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+  "rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
 const dangerButton =
-  "rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-500 disabled:opacity-50"
-const dangerLink = "text-sm font-medium text-red-700 hover:underline"
+  "rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-white hover:bg-destructive/90 disabled:opacity-50"
+const dangerLink = "text-sm font-medium text-destructive hover:underline"

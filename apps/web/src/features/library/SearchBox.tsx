@@ -1,5 +1,7 @@
+import { SearchIcon } from "lucide-react"
 import { useEffect, useId, useState } from "react"
 import { useSearchParams } from "react-router"
+import { Input } from "@/components/ui/input"
 
 /** How long typing must pause before the search runs. */
 export const SEARCH_DELAY_MS = 250
@@ -40,19 +42,23 @@ export function SearchBox() {
   }, [text, committed, setParams])
 
   return (
-    <>
+    <div className="relative w-full">
       <label htmlFor={id} className="sr-only">
         Search by name or tag
       </label>
-      <input
+      <SearchIcon
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+      />
+      <Input
         id={id}
         type="search"
         value={text}
         maxLength={100}
         onChange={(event) => setText(event.target.value)}
         placeholder="Search by name or tag"
-        className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+        className="h-9 pl-8"
       />
-    </>
+    </div>
   )
 }

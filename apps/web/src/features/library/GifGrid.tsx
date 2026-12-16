@@ -22,7 +22,7 @@ export function GifGrid(props: GifGridProps) {
     return (
       <ul aria-label="Loading your GIFs" aria-busy="true" className={gridClass}>
         {Array.from({ length: 6 }, (_, index) => (
-          <li key={index} className="aspect-square animate-pulse rounded-lg bg-slate-200" />
+          <li key={index} className="aspect-square animate-pulse rounded-lg bg-muted" />
         ))}
       </ul>
     )
@@ -32,14 +32,14 @@ export function GifGrid(props: GifGridProps) {
     return (
       <div
         role="alert"
-        className="rounded-xl border border-red-200 bg-red-50 px-6 py-10 text-center"
+        className="rounded-xl border border-destructive/30 bg-destructive/10 px-6 py-10 text-center"
       >
-        <p className="font-medium text-red-800">Your GIFs couldn’t be loaded.</p>
-        <p className="mt-1 text-sm text-red-700">{error.message}</p>
+        <p className="font-medium text-destructive">Your GIFs couldn’t be loaded.</p>
+        <p className="mt-1 text-sm text-destructive">{error.message}</p>
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-800 hover:bg-red-100"
+          className="mt-4 rounded-md border border-destructive/30 bg-card px-3 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/15"
         >
           Try again
         </button>
@@ -51,14 +51,14 @@ export function GifGrid(props: GifGridProps) {
     return (
       <section
         aria-label="Search results"
-        className="rounded-xl border border-slate-200 bg-white px-6 py-16 text-center"
+        className="rounded-xl border border-border bg-card px-6 py-16 text-center"
       >
         <h2 className="text-lg font-semibold">No GIFs match “{search}”</h2>
-        <p className="mt-1 text-sm text-slate-600">Names and tags are searched.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Names and tags are searched.</p>
         <button
           type="button"
           onClick={onClearSearch}
-          className="mt-4 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100"
+          className="mt-4 rounded-md border border-input px-3 py-1.5 text-sm font-medium hover:bg-muted"
         >
           Clear search
         </button>
@@ -70,10 +70,10 @@ export function GifGrid(props: GifGridProps) {
     return (
       <section
         aria-label="Your GIFs"
-        className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white px-6 py-20 text-center"
+        className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-input bg-card px-6 py-20 text-center"
       >
         <h2 className="text-lg font-semibold">No GIFs yet</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-muted-foreground">
           Drop GIFs anywhere here, or use Upload GIFs. Up to 10 MB each.
         </p>
       </section>
@@ -111,24 +111,26 @@ function GifCard({ gif }: { gif: GifItem }) {
     <Link
       ref={link}
       to={{ pathname: `/gifs/${gif.id}`, search }}
-      className="block overflow-hidden rounded-lg border border-slate-200 bg-white hover:border-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+      className="block overflow-hidden rounded-lg border border-border bg-card hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {/* Decorative: the link is named by the GIF's name below. */}
       <img
         src={gifContentUrl(gif.id)}
         alt=""
         loading="lazy"
-        className="aspect-square w-full bg-slate-100 object-cover"
+        className="aspect-square w-full bg-muted object-cover"
       />
       <div className="space-y-1 px-3 py-2 text-sm">
         <div className="flex items-baseline justify-between gap-2">
           <span className="truncate font-medium" title={gif.name}>
             {gif.name}
           </span>
-          <span className="shrink-0 text-xs text-slate-500">{formatBytes(gif.sizeBytes)}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {formatBytes(gif.sizeBytes)}
+          </span>
         </div>
         {gif.tags.length > 0 && (
-          <p className="truncate text-xs text-slate-500" title={gif.tags.join(", ")}>
+          <p className="truncate text-xs text-muted-foreground" title={gif.tags.join(", ")}>
             {gif.tags.join(" · ")}
           </p>
         )}
