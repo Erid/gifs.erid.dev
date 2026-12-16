@@ -7,6 +7,10 @@ import { authClient, mockSession } from "../test/auth-client-mock"
 import { AppRoutes } from "./routes"
 
 vi.mock("./features/auth/auth-client", () => import("../test/auth-client-mock"))
+vi.mock("./api/gifs", () => ({
+  useGifs: () => ({ data: [], isPending: false, error: null, refetch: vi.fn() }),
+  gifContentUrl: (id: string) => id,
+}))
 
 const signedIn = { user: { id: "user-1", email: "ada@example.com" } }
 
@@ -58,7 +62,7 @@ describe("routes", () => {
 
   it("shows a not-found page for unknown paths", () => {
     renderAt("/nowhere")
-    expect(screen.getByText("This page doesn’t exist.")).toBeInTheDocument()
+    expect(screen.getByText("This page doesn't exist.")).toBeInTheDocument()
   })
 })
 

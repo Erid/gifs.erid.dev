@@ -7,3 +7,8 @@ export const authClient = createAuthClient({
   baseURL: `${apiUrl}/auth`,
   plugins: [adminClient()],
 })
+
+/** Asks every `useSession()` to re-check the session, e.g. after the API answered 401. */
+export function recheckSession() {
+  authClient.$store.notify("$sessionSignal")
+}

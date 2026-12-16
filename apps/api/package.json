@@ -14,7 +14,8 @@
     "types:runtime": "wrangler types",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "auth:schema": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes && perl -pi -e 's#/\\* \\@__PURE__ \\*/ ##g' src/db/auth-schema.ts && prettier --write src/db/auth-schema.ts"
+    "auth:schema": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes && perl -pi -e 's#/\\* \\@__PURE__ \\*/ ##g' src/db/auth-schema.ts && prettier --write src/db/auth-schema.ts",
+    "fixtures": "node scripts/write-fixtures.ts"
   },
   "dependencies": {
     "@hono/swagger-ui": "0.6.3",
@@ -30,6 +31,7 @@
     "@types/pg": "8.23.1",
     "auth": "1.7.30",
     "drizzle-kit": "0.31.11",
+    "gifenc": "1.0.3",
     "vitest": "5.1.2",
     "wrangler": "4.173.1"
   }

@@ -17,3 +17,5 @@ export const authClient = {
   signIn: { email: vi.fn() },
   signUp: { email: vi.fn() },
 }
+
+export const recheckSession = vi.fn()

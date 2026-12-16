@@ -2,7 +2,7 @@
 
 A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL serves the GIF directly and stays valid through edits. Deleting the GIF revokes the link.
 
-**Status — phase 1.** Registration, sign-in, session restoration, sign-out and the empty library work locally. Uploads, editing, search and sharing arrive in the next phases of the [delivery plan](docs/plan.md).
+**Status — phase 2.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet) and the per-user library work locally. Editing, search and sharing arrive in the next phases of the [delivery plan](docs/plan.md).
 
 ## Run it locally
 
@@ -22,15 +22,15 @@ pnpm dev         # API on http://localhost:8787, web app on http://localhost:517
 
 Open http://localhost:5173 and create an account. No hosted services, cloud credentials or email inbox are needed.
 
-| URL                                 | What it is                                          |
-| ----------------------------------- | --------------------------------------------------- |
-| http://localhost:5173               | Web app                                             |
-| http://localhost:8787/docs          | API reference (Swagger UI) for the app's own routes |
-| http://localhost:8787/openapi.json  | OpenAPI document                                    |
-| http://localhost:8787/auth/referece | Authentication endpoints (Better Auth)              |
-| http://localhost:8787/health        | Readiness check                                     |
+| URL                                  | What it is                                          |
+| ------------------------------------ | --------------------------------------------------- |
+| http://localhost:5173                | Web app                                             |
+| http://localhost:8787/docs           | API reference (Swagger UI) for the app's own routes |
+| http://localhost:8787/openapi.json   | OpenAPI document                                    |
+| http://localhost:8787/auth/reference | Authentication endpoints (Better Auth)              |
+| http://localhost:8787/health         | Readiness check                                     |
 
-Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its data. `pnpm db:up` starts it again.
+Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its data. `pnpm db:up` starts it again. Uploaded files are kept by `wrangler dev`'s local R2 simulation in `apps/api/.wrangler/state` (git-ignored). Sample GIFs to drop are in [tests/fixtures](tests/fixtures/README.md).
 
 ### Other commands
 
@@ -42,6 +42,7 @@ Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its da
 | `pnpm generate`                    | Regenerate Worker runtime types                                                           |
 | `pnpm db:generate --name <change>` | Create a migration after changing `apps/api/src/db/schema.ts`, then run `pnpm db:migrate` |
 | `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier                          |
+| `pnpm --filter api fixtures`       | Regenerate the sample files in `tests/fixtures/`                                          |
 
 ### Calling the API from another client
 
@@ -52,6 +53,8 @@ curl -i -X POST http://localhost:8787/auth/sign-up/email \
   -H 'content-type: application/json' \
   -d '{"email":"ada@example.com","password":"correct-horse-1","name":""}'
 curl http://localhost:8787/me -H 'authorization: Bearer <token>'
+curl -X POST http://localhost:8787/gifs -H 'authorization: Bearer <token>' -F file=@tests/fixtures/sunrise.gif
+curl http://localhost:8787/gifs -H 'authorization: Bearer <token>'
 ```
 
 ## Scope notes

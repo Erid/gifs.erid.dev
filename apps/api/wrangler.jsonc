@@ -9,5 +9,7 @@
     "WEB_ORIGIN": "http://localhost:5173",
     "PUBLIC_ORIGIN": "http://localhost:8787",
   },
+  // Private GIF storage. `wrangler dev` simulates it under .wrangler/state.
+  "r2_buckets": [{ "binding": "GIFS", "bucket_name": "gif-share-gifs" }],
   // Secrets (DATABASE_URL, BETTER_AUTH_SECRET) come from .dev.vars locally.
 }

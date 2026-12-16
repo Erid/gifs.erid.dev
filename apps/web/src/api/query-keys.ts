@@ -4,4 +4,6 @@
  */
 export const queryKeys = {
   user: (userId: string) => ["user", userId] as const,
+  /** All GIF queries for a user; invalidating this refreshes every list. */
+  gifs: (userId: string) => ["user", userId, "gifs"] as const,
 }

@@ -23,6 +23,7 @@ Production target: Workers Paid ($5/month), Neon free tier and R2 free tier. The
 - **One composition root per runtime.** `apps/api/src/worker.ts` is the only file that knows about Cloudflare. It reads `env`, parses `Config`, creates the adapters (database, storage, mailer) and calls `createApp(deps)`.
 - **`createApp(deps)` is runtime-agnostic.** Tests call it on Node with a test database and in-memory storage. A future `src/node.ts` could run the same app in a container with an S3 adapter without touching feature code.
 - **Interfaces live next to their callers.** `src/storage/file-storage.ts` holds the interface, and adapters are sibling files. No Cloudflare types appear outside `worker.ts` and adapter files.
+- **`FileStorage`** has three methods: `put(key, bytes, contentType)`, `get(key)` returning `{ body: ReadableStream, size }` or `null`, and `delete(keys)`, where an already missing key counts as success. `r2-storage.ts` and `memory-storage.ts` pass the same contract test (`storage.contract.test.ts`, R2 through wrangler's local platform proxy).
 - **Tools run only through package scripts.** wrangler, drizzle-kit, the Better Auth CLI and Docker Compose are called from scripts named by intent (`dev`, `deploy`, `db:migrate`, `db:up`, `auth:schema`). `scripts/setup.sh` and root scripts call those names.
 - **Deployment config stays at the edges.** `wrangler.jsonc` and the later `sst.config.ts` are never imported by app code.
 - **Per-request resources.** Create database clients and the Better Auth instance per request. Workers do not allow sharing I/O objects across requests.
@@ -38,6 +39,8 @@ Production target: Workers Paid ($5/month), Neon free tier and R2 free tier. The
 - The browser never reaches Postgres or storage directly. Storage has no public access and its keys never leave the server.
 - The `admin` role from Better Auth's admin plugin manages accounts only. It cannot read other users' GIFs through the API.
 - Cross-user tests prove the isolation.
+
+**Cross-site requests.** Multipart uploads are "simple" requests that CORS does not preflight, so a cookie alone is not proof of intent. `rejectForeignOrigin` (`http/origin-check.ts`) returns 403 `FORBIDDEN_ORIGIN` for any non-GET request whose `Origin` header is present and is not the web origin. Bearer clients send no `Origin` and pass. Better Auth applies its own origin check on `/auth/*`.
 
 ## Account management
 
@@ -116,11 +119,11 @@ Use multipart field `file` exactly once. Start with the filename stripped of pat
 
 ## Trace an upload
 
-1. The drop zone highlights while files hover over the library. Dropping files and the keyboard-accessible picker feed one queue. Each entry has its own ID, so duplicate filenames work. At most three requests run at once.
+1. The drop zone highlights while files hover over the library. Dropping files and the keyboard-accessible picker feed one queue. Each entry has its own ID, so duplicate filenames work. At most three requests run at once. The queue (`features/upload/upload-queue.ts`) is a small framework-free store that React reads through `useSyncExternalStore`. It owns concurrency and per-upload abort controllers, which a reducer could not hold.
 2. The collapsible bottom sheet shows queued, uploading with percentage, processing, uploaded and failed. Finished rows stay until cleared. Client-side rejections also get a failed row. "Clear finished" removes successes and failures and keeps active work. Sign-out resets the queue.
-3. The API enforces **10,000,000 bytes per file**, including the boundary. It rejects extra files, malformed or truncated GIFs and disguised formats with a bounded parser. Names and MIME headers are untrusted.
-4. The API writes the bytes to storage under an opaque unique key, then saves metadata. If the insert fails, it deletes the object. A scheduled sweep removes objects with no row.
-5. The API returns the saved item and the client refreshes the current search. Private bytes are served with `Cache-Control: private, no-store`. The client fetches them with credentials and releases object URLs when discarded.
+3. The API enforces **10,000,000 bytes per file**, including the boundary. `bodyLimit` stops larger request bodies before parsing, and the file size is checked again after parsing. It rejects missing or extra files (400), then malformed or truncated GIFs and disguised formats (415) with a structural parser (`validate-gif.ts`) that walks every block without decoding pixels. It allows at most 8192 px per side and 10,000 frames. Names and MIME headers are untrusted.
+4. The API writes the bytes to storage under an opaque key (`gifs/<random UUID>`), then saves metadata. A storage failure returns 503 `STORAGE_UNAVAILABLE`. If the insert fails, it deletes the object. A scheduled sweep (phase 3) removes objects with no row.
+5. The API returns the saved item and the client refreshes the current search. Private bytes are served with `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`. The SPA shows them with a plain `<img src="{API}/gifs/:id/content">`: web and API are same-site (localhost, or subdomains of one domain in production), so the browser sends the session cookie with the image request. Bearer clients send their header. No blobs or object URLs to manage.
 
 ## Data and access
 
@@ -132,6 +135,6 @@ Search scopes by owner first, then tests whether the lowercased input occurs in 
 
 On the first share request, generate 32 cryptographically random bytes encoded as URL-safe text. Set the token atomically if absent and return the stored value. Build links from the configured public origin. Editing metadata leaves the key and token intact.
 
-Every public request resolves the token against live metadata. The API streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Never log the token. Rate-limit uploads and public lookups.
+Every public request resolves the token against live metadata. The API streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Never log the token. Phase 3 adds one small rate limiter shared by uploads and public lookups.
 
 Deleting removes the owner-scoped row first, so the link fails immediately, even if storage is down. The API then deletes the object as a best effort. The scheduled sweep removes any object left behind. An already missing object counts as success. Account deletion follows the same path through the cascade.

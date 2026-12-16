@@ -6,17 +6,22 @@ import { createAuth } from "./auth/auth"
 import { authRoutes } from "./auth/routes"
 import type { Config } from "./config"
 import { createDb } from "./db/client"
+import { gifRoutes } from "./features/gifs/routes"
 import { healthRoutes } from "./features/health/routes"
 import type { AppEnv } from "./http/app-env"
 import { errorBody, handleError } from "./http/errors"
+import { rejectForeignOrigin } from "./http/origin-check"
+import type { FileStorage } from "./storage/file-storage"
 
 /** Everything the app needs from its runtime. Each runtime entry point (worker.ts) builds this. */
 export type AppDeps = {
   config: Config
+  storage: FileStorage
 }
 
 /** Builds the HTTP API. Plain Hono: runs on Workers, Node and in tests. */
-export function createApp({ config }: AppDeps) {
+export function createApp(deps: AppDeps) {
+  const { config } = deps
   const app = new OpenAPIHono<AppEnv>()
 
   app.use(
@@ -27,7 +32,8 @@ export function createApp({ config }: AppDeps) {
       exposeHeaders: ["set-auth-token"],
     }),
   )
-  app.use(requestScope(config))
+  app.use(rejectForeignOrigin(config.webOrigin))
+  app.use(requestScope(deps))
   app.onError(handleError)
   app.notFound((c) => c.json(errorBody("NOT_FOUND", "Not found."), 404))
 
@@ -45,15 +51,16 @@ export function createApp({ config }: AppDeps) {
   })
   app.get("/docs", swaggerUI({ url: "/openapi.json" }))
 
-  return app.route("/", healthRoutes).route("/", authRoutes)
+  return app.route("/", healthRoutes).route("/", authRoutes).route("/", gifRoutes)
 }
 
 /** Opens a database handle and auth instance for each request, and closes the handle afterwards. */
-function requestScope(config: Config) {
+function requestScope({ config, storage }: AppDeps) {
   return defineMiddleware<AppEnv>(async (c, next) => {
     const { db, close } = createDb(config.databaseUrl)
     c.set("db", db)
     c.set("auth", createAuth(config, db))
+    c.set("storage", storage)
     try {
       await next()
     } finally {

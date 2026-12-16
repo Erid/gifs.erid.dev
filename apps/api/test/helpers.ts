@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto"
 import { inject } from "vitest"
 import { createApp } from "../src/app"
 import type { Config } from "../src/config"
+import type { FileStorage } from "../src/storage/file-storage"
+import { createMemoryStorage } from "../src/storage/memory-storage"
 
 export const testConfig: Config = {
   databaseUrl: inject("databaseUrl"),
@@ -10,8 +12,8 @@ export const testConfig: Config = {
   publicOrigin: "http://localhost:8787",
 }
 
-export function createTestApp() {
-  return createApp({ config: testConfig })
+export function createTestApp(storage: FileStorage = createMemoryStorage()) {
+  return createApp({ config: testConfig, storage })
 }
 
 type TestApp = ReturnType<typeof createTestApp>
@@ -27,9 +29,9 @@ export function uniqueEmail(): string {
  */
 export function request(app: TestApp, path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers)
-  headers.set("origin", testConfig.webOrigin)
+  if (!headers.has("origin")) headers.set("origin", testConfig.webOrigin)
   if (!headers.has("cf-connecting-ip")) headers.set("cf-connecting-ip", randomIp())
-  if (init.body) headers.set("content-type", "application/json")
+  if (typeof init.body === "string") headers.set("content-type", "application/json")
   return app.request(path, { ...init, headers })
 }
 
