@@ -1,0 +1,82 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { MemoryRouter } from "react-router"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { authClient, mockSession } from "../test/auth-client-mock"
+import { AppRoutes } from "./routes"
+
+vi.mock("./features/auth/auth-client", () => import("../test/auth-client-mock"))
+
+const signedIn = { user: { id: "user-1", email: "ada@example.com" } }
+
+describe("routes", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockSession.current = { data: null, isPending: false }
+  })
+
+  it("sends signed-out visitors from the library to sign in", () => {
+    renderAt("/")
+    expect(screen.getByRole("heading", { name: "Sign in to GIF Share" })).toBeInTheDocument()
+  })
+
+  it("sends signed-in users from sign-in to their library", () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    renderAt("/sign-in")
+    expect(screen.getByText("ada@example.com")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "No GIFs yet" })).toBeInTheDocument()
+  })
+
+  it("waits while the session is restored", () => {
+    mockSession.current = { data: null, isPending: true }
+    renderAt("/")
+    expect(screen.getByText("Loading…")).toBeInTheDocument()
+  })
+
+  it("keeps the sign-in form mounted during background session checks", async () => {
+    const { rerender } = renderAt("/sign-in", true)
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
+
+    // Better Auth flags a re-check as pending while signed out; the form must survive it.
+    mockSession.current = { data: null, isPending: true }
+    rerender()
+
+    expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com")
+  })
+
+  it("clears cached data on sign-out", async () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    const queryClient = renderAt("/")
+    queryClient.setQueryData(["user", "user-1", "gifs"], ["cached"])
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }))
+
+    expect(authClient.signOut).toHaveBeenCalled()
+    expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
+  })
+
+  it("shows a not-found page for unknown paths", () => {
+    renderAt("/nowhere")
+    expect(screen.getByText("This page doesn’t exist.")).toBeInTheDocument()
+  })
+})
+
+function renderAt(path: string): QueryClient
+function renderAt(
+  path: string,
+  withRerender: true,
+): { queryClient: QueryClient; rerender: () => void }
+function renderAt(path: string, withRerender = false) {
+  const queryClient = new QueryClient()
+  const tree = () => (
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRoutes />
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+  const result = render(tree())
+  const rerender = () => result.rerender(tree())
+  return withRerender ? { queryClient, rerender } : queryClient
+}

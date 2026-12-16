@@ -2,25 +2,71 @@
 
 A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL serves the GIF directly and stays valid through edits. Deleting the GIF revokes the link.
 
-**Status — planning.** This checkout contains the design, delivery plan and a local prerequisite check. The first phase delivers the runnable stack.
+**Status — phase 1.** Registration, sign-in, session restoration, sign-out and the empty library work locally. Uploads, editing, search and sharing arrive in the next phases of the [delivery plan](docs/plan.md).
 
-## Check your machine
+## Run it locally
 
-Start Docker Desktop or Docker Engine with Compose v2 or later. From the repository root, run this optional check in a POSIX shell.
+You need Node.js 24 or later, pnpm, and Docker with Compose v2. Check them with:
 
 ```sh
 sh scripts/doctor.sh
 ```
 
-It checks the Docker CLI, Compose and daemon access without creating containers or changing data. The [local setup plan](docs/plan.md#local-workflow) targets a single command, `docker compose up --build`, with automatic configuration and migrations. The first run will need internet access for images and dependencies. Local registration will work without a hosted account or email inbox.
+Then, from the repository root:
+
+```sh
+pnpm install
+pnpm run setup   # creates apps/api/.dev.vars, starts Postgres, applies migrations; safe to repeat
+pnpm dev         # API on http://localhost:8787, web app on http://localhost:5173
+```
+
+Open http://localhost:5173 and create an account. No hosted services, cloud credentials or email inbox are needed.
+
+| URL                                 | What it is                                          |
+| ----------------------------------- | --------------------------------------------------- |
+| http://localhost:5173               | Web app                                             |
+| http://localhost:8787/docs          | API reference (Swagger UI) for the app's own routes |
+| http://localhost:8787/openapi.json  | OpenAPI document                                    |
+| http://localhost:8787/auth/referece | Authentication endpoints (Better Auth)              |
+| http://localhost:8787/health        | Readiness check                                     |
+
+Stop the dev servers with Ctrl+C. `pnpm db:down` stops Postgres and keeps its data. `pnpm db:up` starts it again.
+
+### Other commands
+
+| Command                            | Does                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| `pnpm check`                       | Format check, lint, type checks, tests and production builds                              |
+| `pnpm test`                        | Vitest for both apps. API tests need Postgres running and use a throwaway database.       |
+| `pnpm db:migrate`                  | Apply pending migrations                                                                  |
+| `pnpm generate`                    | Regenerate Worker runtime types                                                           |
+| `pnpm db:generate --name <change>` | Create a migration after changing `apps/api/src/db/schema.ts`, then run `pnpm db:migrate` |
+| `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier                          |
+
+### Calling the API from another client
+
+Sign up or sign in through `POST /auth/sign-up/email` or `POST /auth/sign-in/email`. Read the `set-auth-token` response header and send it as `Authorization: Bearer <token>`:
+
+```sh
+curl -i -X POST http://localhost:8787/auth/sign-up/email \
+  -H 'content-type: application/json' \
+  -d '{"email":"ada@example.com","password":"correct-horse-1","name":""}'
+curl http://localhost:8787/me -H 'authorization: Bearer <token>'
+```
+
+## Scope notes
+
+- The UI was built from scratch to the brief's layout instead of starting from the sample mockup.
+- "10 MB" is enforced as 10,000,000 bytes, the stricter reading.
+- Email verification and password reset are not part of the brief. They are planned as an optional later phase.
 
 ## Review the design
 
-| Start here | What to look for |
-| --- | --- |
-| [Architecture](docs/architecture.md) | Follow one file from the drop zone to private storage and a revocable link. |
-| [Delivery plan](docs/plan.md) | Find the next phase, planned commands and acceptance checks. |
-| [Contributor rules](AGENTS.md) | See how to change the code and verify it. Codex and Antigravity read this file directly. Claude Code imports it through [CLAUDE.md](CLAUDE.md). |
+| Start here                           | What to look for                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Architecture](docs/architecture.md) | Stack, authentication and authorization, and one file's path from the drop zone to storage and a revocable link.                            |
+| [Delivery plan](docs/plan.md)        | The next phase, commands and acceptance checks.                                                                                             |
+| [Contributor rules](AGENTS.md)       | How to change the code and verify it. Codex and Antigravity read this file directly. Claude Code imports it through [CLAUDE.md](CLAUDE.md). |
 
 ## Five-minute walkthrough once implemented
 
@@ -30,4 +76,4 @@ It checks the Docker CLI, Compose and daemon access without creating containers 
 4. Register a second account in a separate browser session. Its library starts empty. The public link still works.
 5. Delete the original GIF as its owner. A fresh request to the shared URL should return HTTP 404.
 
-The submission should include small, redistributable sample files alongside the E2E tests so this walkthrough works from a fresh clone.
+The submission will include small, redistributable sample files alongside the E2E tests so this walkthrough works from a fresh clone.

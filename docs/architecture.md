@@ -2,65 +2,136 @@
 
 [README](../README.md) · [Delivery plan](plan.md)
 
-The React SPA uses Supabase Auth for email/password sessions and Fastify for all GIF operations. A mobile client can obtain the same access token and use the documented REST endpoints. The API can run independently of the web build.
+A React single-page app talks to a Hono REST API. The API owns authentication (Better Auth), metadata in Postgres and GIF bytes in private object storage. Any other client, such as a mobile app, can use the same API with bearer tokens and the published OpenAPI document. The API never depends on the web build.
+
+## Stack
+
+| Concern                | Choice                                              | Notes                                                                                                                                         |
+| ---------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| API                    | Hono on Cloudflare Workers                          | Runs under `wrangler dev` locally. The app itself is plain Hono and also runs on Node.                                                        |
+| Auth                   | Better Auth at `/auth/*`                            | Email/password, hashed passwords, expiring sessions, rate limiting. Browsers use httpOnly cookies, other clients use `Authorization: Bearer`. |
+| Database               | Postgres via one `DATABASE_URL`                     | Docker container locally, Neon in production. Drizzle ORM with committed SQL migrations. Hyperdrive is an optional deploy setting.            |
+| Files                  | `FileStorage` interface, R2 adapter first           | `wrangler dev` simulates R2 on local disk. Another provider (S3) is one new adapter file.                                                     |
+| Contract               | `@hono/zod-openapi`                                 | Zod schemas validate input and generate `/openapi.json`; Swagger UI at `/docs`. Better Auth documents its routes at `/auth/reference`.        |
+| Web                    | Vite, React, Tailwind, TanStack Query, React Router | Typed calls through Hono's `hc` client.                                                                                                       |
+| Email (accounts phase) | `Mailer` interface                                  | Mailpit locally, Resend in production.                                                                                                        |
+
+Production target: Workers Paid ($5/month), Neon free tier and R2 free tier. The free Workers plan's CPU limit is too small for password hashing.
+
+## Keep the code independent of the deployment
+
+- **One composition root per runtime.** `apps/api/src/worker.ts` is the only file that knows about Cloudflare. It reads `env`, parses `Config`, creates the adapters (database, storage, mailer) and calls `createApp(deps)`.
+- **`createApp(deps)` is runtime-agnostic.** Tests call it on Node with a test database and in-memory storage. A future `src/node.ts` could run the same app in a container with an S3 adapter without touching feature code.
+- **Interfaces live next to their callers.** `src/storage/file-storage.ts` holds the interface, and adapters are sibling files. No Cloudflare types appear outside `worker.ts` and adapter files.
+- **Tools run only through package scripts.** wrangler, drizzle-kit, the Better Auth CLI and Docker Compose are called from scripts named by intent (`dev`, `deploy`, `db:migrate`, `db:up`, `auth:schema`). `scripts/setup.sh` and root scripts call those names.
+- **Deployment config stays at the edges.** `wrangler.jsonc` and the later `sst.config.ts` are never imported by app code.
+- **Per-request resources.** Create database clients and the Better Auth instance per request. Workers do not allow sharing I/O objects across requests.
+
+## Authentication and authorization
+
+**Authentication** is Better Auth. The `requireUser` middleware calls `auth.api.getSession({ headers })`, which accepts the session cookie or a bearer token, and sets `c.var.user`. Missing, invalid or expired credentials return 401. A non-browser client reads the token from the `set-auth-token` response header after sign-in and sends it as `Authorization: Bearer <token>`.
+
+**Authorization** is ours and deliberately simple: each user owns their GIFs.
+
+- All GIF data access goes through `features/gifs/repository.ts`. Every function requires `ownerId` and adds it to every select, update and delete.
+- Absent and foreign IDs both return 404.
+- The browser never reaches Postgres or storage directly. Storage has no public access and its keys never leave the server.
+- The `admin` role from Better Auth's admin plugin manages accounts only. It cannot read other users' GIFs through the API.
+- Cross-user tests prove the isolation.
+
+## Account management
+
+| Feature                                                   | When                                                          | How                                                                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Admin role: list users, ban, revoke sessions, remove user | Plugin and schema in phase 1, bootstrap in the accounts phase | Better Auth `admin()` plugin. `pnpm --filter api admin:grant <email>` sets the role. API only, no admin UI.                  |
+| Change password, list and revoke sessions, delete account | Accounts phase                                                | Better Auth built-ins and a small settings page. GIF rows cascade on user deletion; objects follow the storage cleanup path. |
+| Forgot/reset password, email verification                 | Accounts phase                                                | Better Auth callbacks through `Mailer`. Mailpit inbox locally, Resend in production.                                         |
+
+The accounts phase goes beyond the brief and is optional.
 
 ## Client flow
 
-Use the Supabase Auth client for email/password registration, sign-in, session refresh and sign-out. Send the current access token as `Authorization: Bearer <token>` to Fastify. Verify it against the configured Supabase project before reading the subject. On session expiry, clear private state and return to sign-in. Cancel outstanding requests or ignore late results from a previous session.
+The web app has three layers:
 
-After sign-in, load all owned GIFs. Keep the search input above the library and distinguish loading, empty library, no matches and request failure. Clicking a GIF opens an editor with name, removable tags, Save, Cancel, Create or copy link, and Delete with confirmation. Keep failed edits available for correction. After saving or deleting, refresh the active query and ignore out-of-order results.
+| Layer        | Library                                                                                                                          | Job                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Transport    | Hono `hc<AppType>` (`credentials: "include"`), Better Auth client for `/auth/*`, one `XMLHttpRequest` upload helper for progress | Send requests, parse responses and the error envelope.                   |
+| Server state | TanStack Query                                                                                                                   | In-memory cache, loading and error states, invalidation after mutations. |
+| URL state    | React Router, declarative mode                                                                                                   | Screen, search query, open GIF.                                          |
 
-## Where code will live
+- Query keys start with the user ID, for example `["user", userId, "gifs", { search }]`. Sign-out also clears the cache, so data from one account never appears in another.
+- Search is debounced and keeps the previous results while loading. Responses for an older query are discarded by key.
+- Uploads, edits, sharing and deletion are mutations. Each successful upload refreshes the list, so files appear as they finish. Edits are optimistic with rollback.
+- The cache stays in memory only. Persisting it would keep private metadata on the device after sign-out.
 
-| Path | Responsibility |
-| --- | --- |
-| `apps/web/src/features/` | Auth, library, editor and upload queue. Keep React components, Storybook stories and Vitest tests together. Use Vite, Tailwind CSS and shadcn/ui. |
-| `apps/web/src/api/` | Generated OpenAPI types and a small HTTP client. Keep upload progress handling here. |
-| `apps/api/src/app.ts` | Construct Fastify with auth, error handling and routes. A separate entry point opens the port so tests can construct the app directly. |
-| `apps/api/src/features/gifs/` | Route schemas, request handlers, GIF validation and queries. Keep storage and database coordination in the feature. |
-| `supabase/migrations/` | SQL schema, permissions, search function and private bucket configuration. |
-| `tests/e2e/` | Playwright journeys and small fixtures. |
+| Route                          | Screen                         |
+| ------------------------------ | ------------------------------ |
+| `/sign-in`                     | Sign-in and sign-up form       |
+| `/`                            | Library, with search in `?q=`  |
+| `/gifs/:id`                    | Editor dialog over the library |
+| `/settings`, `/reset-password` | Accounts phase                 |
 
-Use strict TypeScript in both workspaces. Define request and response schemas with TypeBox and Fastify's type provider. Generate OpenAPI from the routes and derive client types from that document. Generate Supabase types after applying SQL migrations. Commit generated types, check for drift in CI and explicitly map database rows to responses. Start with the typed Supabase client. SQL functions cover operations that need a transaction or a custom query.
+`RequireSession` redirects signed-out visitors to `/sign-in`. Public share links are served by the API, not the SPA. Static hosting needs an SPA fallback to `index.html`.
+
+Distinguish loading, empty library, no matches and request failure. The editor has name, removable tags, Save, Cancel, Create or copy link, and Delete with confirmation. Keep failed edits available for correction.
+
+## Where code lives
+
+| Path                     | Responsibility                                                          |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `apps/api/src/worker.ts` | Cloudflare composition root.                                            |
+| `apps/api/src/app.ts`    | `createApp(deps)`: middleware, error handling, routes, OpenAPI.         |
+| `apps/api/src/config.ts` | Parse and validate configuration.                                       |
+| `apps/api/src/db/`       | Drizzle client and schema. Migrations live in `apps/api/drizzle/`.      |
+| `apps/api/src/auth/`     | Better Auth setup, `/auth/*` mount, `requireUser`, `GET /me`.           |
+| `apps/api/src/features/` | One folder per feature: routes, schemas, repository, validation, tests. |
+| `apps/api/src/storage/`  | `FileStorage` interface and adapters (phase 2).                         |
+| `apps/api/src/mail/`     | `Mailer` interface and adapters (accounts phase).                       |
+| `apps/web/src/api/`      | Typed API client, error parsing, query keys, upload helper.             |
+| `apps/web/src/features/` | Auth, library, upload queue, editor and settings, with their tests.     |
+| `tests/e2e/`             | Playwright journeys and small fixtures.                                 |
+
+Use strict TypeScript in both workspaces. Map database rows to responses explicitly.
 
 ## HTTP contract
 
-The GIF routes below require a verified bearer token except for the anonymous share route. A separate public `GET /health` returns 200 when ready and 503 during startup. Derive ownership from the authenticated subject. Return 401 for missing or invalid credentials and 404 for absent or foreign resources. Return errors as `{"error":{"code":"INVALID_GIF","message":"Choose a valid GIF."}}` with a stable code and a safe message. Use 400 for invalid inputs, 429 for rate limits and 503 for temporary storage outages.
+GIF routes require authentication; the share route is anonymous. `GET /health` is public and returns 200 when the database answers, 503 otherwise. Ownership comes from the authenticated user. Return 401 for missing or invalid credentials and 404 for absent or foreign resources. Errors from our routes use `{"error":{"code":"INVALID_GIF","message":"Choose a valid GIF."}}` with a stable code and a safe message. Use 400 for invalid input, 429 for rate limits and 503 for temporary storage outages. Better Auth routes use Better Auth's own error format, documented at `/auth/reference`.
 
-The following wire formats and limits are project choices. A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Upload and edit return the item directly. Sharing returns `{"url":"https://example.org/s/…"}`.
+A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Upload and edit return the item directly. Sharing returns `{"url":"https://example.org/s/…"}`.
 
-Use multipart field `file` exactly once. Start with the filename stripped of path components and an empty tag list. PATCH accepts one or both of `name` and `tags`. Omitted fields retain their values. Trim names and require 1–255 characters. Accept up to 20 tags of up to 50 characters each after trimming. Preserve the first spelling of case-insensitive duplicates. Validate this on the server and mirror it in the editor.
+Use multipart field `file` exactly once. Start with the filename stripped of path components and an empty tag list. PATCH accepts one or both of `name` and `tags`; omitted fields keep their values. Trim names and require 1–255 characters. Accept up to 20 tags of up to 50 characters each after trimming. Preserve the first spelling of case-insensitive duplicates. Reject unknown fields. Validate on the server and mirror the rules in the editor.
 
-| Method and path | Result |
-| --- | --- |
-| GET /gifs?search=cat | 200 with the owner's matching items, newest first |
-| POST /gifs | One multipart file. Return 201 with the saved item, 413 for excess size or 415 for invalid GIF content |
-| GET /gifs/:id/content | 200 with private GIF bytes for the owner |
-| PATCH /gifs/:id | 200 with the updated name and/or tags. An empty tag array clears tags. Reject blank names and unknown fields with 400 |
-| DELETE /gifs/:id | 204 once the item and share link are inaccessible |
-| POST /gifs/:id/share-link | 200 with the same URL on repeated or concurrent requests |
-| GET /s/:token | Anonymous 200 with image/gif, or 404 for an unknown or revoked link |
+| Method and path                                                                                        | Result                                                                                               |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `POST /auth/sign-up/email`, `POST /auth/sign-in/email`, `POST /auth/sign-out`, `GET /auth/get-session` | Better Auth. See `/auth/reference`.                                                                  |
+| `GET /me`                                                                                              | 200 with `{"user":{"id","email"}}`                                                                   |
+| `GET /gifs?search=cat`                                                                                 | 200 with the owner's matching items, newest first                                                    |
+| `POST /gifs`                                                                                           | One multipart file. 201 with the saved item, 413 for excess size, 415 for invalid GIF content        |
+| `GET /gifs/:id/content`                                                                                | 200 with private GIF bytes for the owner                                                             |
+| `PATCH /gifs/:id`                                                                                      | 200 with the updated item. An empty tag array clears tags. Blank names and unknown fields return 400 |
+| `DELETE /gifs/:id`                                                                                     | 204 once the item and its share link are inaccessible                                                |
+| `POST /gifs/:id/share-link`                                                                            | 200 with the same URL on repeated or concurrent requests                                             |
+| `GET /s/:token`                                                                                        | Anonymous 200 with `image/gif`, or 404 for an unknown or revoked link                                |
+| `GET /openapi.json`, `GET /docs`                                                                       | API description and Swagger UI                                                                       |
 
 ## Trace an upload
 
-1. The drop zone highlights while files hover over the library. Dropping files and using the keyboard-accessible picker feed one queue. Give each entry its own ID so duplicate filenames work. Start at most three requests at once.
-2. Show queued, uploading with percentage, processing, uploaded and failed states in a collapsible bottom sheet. Keep finished rows visible until explicitly cleared during the signed-in page session. A client-side rejection also gets a failed row. Use browser upload progress for bytes sent. Wait for the API response before reporting success. Clear finished removes successes and failures and preserves active work. Reset account-specific state on sign-out.
-3. Fastify enforces **10,000,000 bytes per file**, including the boundary. Count file bytes separately from multipart overhead. Reject extra files, malformed or truncated GIFs and disguised formats. Use a bounded parser with dimension and frame limits. Treat names and MIME headers as untrusted.
-4. Write to a private bucket under an opaque, unique key. Save metadata only after storage succeeds. Remove the object after a confirmed insert failure. If the outcome is unknown after a timeout, check the unique key before cleanup. Reconcile stale unreferenced objects after interrupted writes, allowing time for in-flight uploads.
-5. Return the saved item and refresh the current search. Show each matching success immediately, even while other requests are pending. Return private bytes with `Cache-Control: private, no-store`. Fetch private images with authorization and release browser object URLs when discarded.
+1. The drop zone highlights while files hover over the library. Dropping files and the keyboard-accessible picker feed one queue. Each entry has its own ID, so duplicate filenames work. At most three requests run at once.
+2. The collapsible bottom sheet shows queued, uploading with percentage, processing, uploaded and failed. Finished rows stay until cleared. Client-side rejections also get a failed row. "Clear finished" removes successes and failures and keeps active work. Sign-out resets the queue.
+3. The API enforces **10,000,000 bytes per file**, including the boundary. It rejects extra files, malformed or truncated GIFs and disguised formats with a bounded parser. Names and MIME headers are untrusted.
+4. The API writes the bytes to storage under an opaque unique key, then saves metadata. If the insert fails, it deletes the object. A scheduled sweep removes objects with no row.
+5. The API returns the saved item and the client refreshes the current search. Private bytes are served with `Cache-Control: private, no-store`. The client fetches them with credentials and releases object URLs when discarded.
 
 ## Data and access
 
-Store one row per GIF with a UUID, owner ID referencing Auth, immutable unique object key, display name, text array of tags, byte count, creation time and nullable unique share token. Index owner and creation time. Trim edits, discard blank tags and deduplicate tags. Keep the token and object key out of list and edit responses.
+One row per GIF: UUID, owner ID referencing the auth user (cascade on delete), immutable unique storage key, display name, text array of tags, byte count, creation time and nullable unique share token. Index owner and creation time. Trim edits, discard blank tags and deduplicate. Keep the token and storage key out of list and edit responses.
 
-Search with a parameterized SQL function. Scope by owner first and test whether the lowercased input occurs in the lowercased name or any individual tag using a literal substring operation. Empty input lists everything owned by the caller. Treat percent and underscore literally.
-
-Keep application tables, privileged functions and bucket operations restricted to the backend. Revoke default function execution from public, anonymous and authenticated roles for privileged routines. Grant execution to the backend role only. Enable row-level security and deny direct browser access through Supabase's data and storage APIs. The server's privileged client can bypass row policies, so include the verified owner in each private query and mutation. Test both API isolation and direct access with an ordinary user token.
+Search scopes by owner first, then tests whether the lowercased input occurs in the lowercased name or in any single tag, using a literal substring operation. Empty input lists everything the caller owns. Percent and underscore are literal.
 
 ## Share and delete
 
-Generate 32 cryptographically random bytes encoded as URL-safe text on the first share request. Set the token atomically if absent and return the stored value. Build links from the configured public origin. Editing metadata leaves the key and token intact.
+On the first share request, generate 32 cryptographically random bytes encoded as URL-safe text. Set the token atomically if absent and return the stored value. Build links from the configured public origin. Editing metadata leaves the key and token intact.
 
-Resolve the token against live metadata for every public request. Stream the object through the API with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Redact the token from request logs. Rate-limit uploads and public lookups.
+Every public request resolves the token against live metadata. The API streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Never log the token. Rate-limit uploads and public lookups.
 
-Delete the owner-scoped row and enqueue its object key for cleanup in one database transaction. Attempt storage removal immediately and retry pending entries on startup and periodically. Treat an already missing object as success. A new request to the old link must fail even during a storage outage.
+Deleting removes the owner-scoped row first, so the link fails immediately, even if storage is down. The API then deletes the object as a best effort. The scheduled sweep removes any object left behind. An already missing object counts as success. Account deletion follows the same path through the cascade.

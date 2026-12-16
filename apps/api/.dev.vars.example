@@ -1,0 +1,4 @@
+# Local development secrets. `pnpm run setup` copies this file to .dev.vars
+# and replaces BETTER_AUTH_SECRET with a random value.
+DATABASE_URL=postgres://gifshare:gifshare@127.0.0.1:5432/gifshare
+BETTER_AUTH_SECRET=replace-me

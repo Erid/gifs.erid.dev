@@ -1,0 +1,31 @@
+import { z } from "zod"
+
+export type Config = {
+  databaseUrl: string
+  authSecret: string
+  /** Browser origin allowed to call the API with cookies. */
+  webOrigin: string
+  /** Public base URL of this API, used for auth callbacks and share links. */
+  publicOrigin: string
+}
+
+const envSchema = z.object({
+  DATABASE_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32, "Use at least 32 characters."),
+  WEB_ORIGIN: z.url(),
+  PUBLIC_ORIGIN: z.url(),
+})
+
+/** Validates runtime variables once, so a misconfiguration fails with a clear message. */
+export function parseConfig(env: unknown): Config {
+  const result = envSchema.safeParse(env)
+  if (!result.success) {
+    throw new Error(`Invalid configuration:\n${z.prettifyError(result.error)}`)
+  }
+  return {
+    databaseUrl: result.data.DATABASE_URL,
+    authSecret: result.data.BETTER_AUTH_SECRET,
+    webOrigin: result.data.WEB_ORIGIN,
+    publicOrigin: result.data.PUBLIC_ORIGIN,
+  }
+}

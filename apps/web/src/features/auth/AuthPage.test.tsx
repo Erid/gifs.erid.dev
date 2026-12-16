@@ -1,0 +1,75 @@
+import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { MemoryRouter, Route, Routes } from "react-router"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { authClient } from "../../../test/auth-client-mock"
+import { AuthPage } from "./AuthPage"
+
+vi.mock("./auth-client", () => import("../../../test/auth-client-mock"))
+
+describe("AuthPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it("rejects an invalid email without calling the API", async () => {
+    renderPage()
+    await userEvent.type(screen.getByLabelText("Email"), "not-an-email")
+    await userEvent.type(screen.getByLabelText("Password"), "whatever")
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }))
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid email address.")
+    expect(authClient.signIn.email).not.toHaveBeenCalled()
+  })
+
+  it("requires 8 characters when creating an account", async () => {
+    renderPage()
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }))
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
+    await userEvent.type(screen.getByLabelText("Password"), "short")
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }))
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Use at least 8 characters")
+    expect(authClient.signUp.email).not.toHaveBeenCalled()
+  })
+
+  it("creates an account and returns to the library", async () => {
+    authClient.signUp.email.mockResolvedValue({ data: {}, error: null })
+    renderPage()
+    await userEvent.click(screen.getByRole("button", { name: "Create an account" }))
+    await userEvent.type(screen.getByLabelText("Email"), "  ada@example.com ")
+    await userEvent.type(screen.getByLabelText("Password"), "correct-horse-1")
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }))
+
+    expect(authClient.signUp.email).toHaveBeenCalledWith({
+      email: "ada@example.com",
+      password: "correct-horse-1",
+      name: "",
+    })
+    expect(await screen.findByText("Library")).toBeInTheDocument()
+  })
+
+  it("shows the server's message when sign-in fails", async () => {
+    authClient.signIn.email.mockResolvedValue({
+      data: null,
+      error: { message: "Invalid email or password" },
+    })
+    renderPage()
+    await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
+    await userEvent.type(screen.getByLabelText("Password"), "wrong-password")
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password")
+  })
+})
+
+function renderPage() {
+  render(
+    <MemoryRouter initialEntries={["/sign-in"]}>
+      <Routes>
+        <Route path="/sign-in" element={<AuthPage />} />
+        <Route path="/" element={<p>Library</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}

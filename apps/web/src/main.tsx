@@ -1,0 +1,29 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { StrictMode } from "react"
+import { createRoot } from "react-dom/client"
+import { BrowserRouter } from "react-router"
+import "./index.css"
+import { AppRoutes } from "./routes"
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Reuse cached data for 30 seconds when moving between screens.
+      staleTime: 30_000,
+      retry: 1,
+    },
+  },
+})
+
+const root = document.getElementById("root")
+if (!root) throw new Error("Missing #root element.")
+
+createRoot(root).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>,
+)

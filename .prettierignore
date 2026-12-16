@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+**/dist/
+**/.wrangler/
+apps/api/drizzle/meta/
+apps/api/worker-configuration.d.ts

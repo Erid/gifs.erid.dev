@@ -1,0 +1,36 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./app-type": "./src/app-type.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "typecheck": "wrangler types > /dev/null && tsc",
+    "test": "vitest run",
+    "types:runtime": "wrangler types",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "auth:schema": "auth generate --config better-auth.config.ts --output src/db/auth-schema.ts --yes && perl -pi -e 's#/\\* \\@__PURE__ \\*/ ##g' src/db/auth-schema.ts && prettier --write src/db/auth-schema.ts"
+  },
+  "dependencies": {
+    "@hono/swagger-ui": "0.6.3",
+    "@hono/zod-openapi": "1.6.4",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.3",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "auth": "1.7.30",
+    "drizzle-kit": "0.31.11",
+    "vitest": "5.1.2",
+    "wrangler": "4.173.1"
+  }
+}

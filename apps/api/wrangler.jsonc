@@ -1,0 +1,13 @@
+// Cloudflare Workers configuration. Only src/worker.ts depends on this runtime.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gif-share-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "WEB_ORIGIN": "http://localhost:5173",
+    "PUBLIC_ORIGIN": "http://localhost:8787",
+  },
+  // Secrets (DATABASE_URL, BETTER_AUTH_SECRET) come from .dev.vars locally.
+}

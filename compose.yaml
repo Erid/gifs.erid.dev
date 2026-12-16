@@ -1,0 +1,21 @@
+# Local dependencies only. The API and web app run with `pnpm dev`.
+services:
+  db:
+    image: postgres:17.6-alpine
+    environment:
+      # Local-only credentials. The port is bound to loopback.
+      POSTGRES_USER: gifshare
+      POSTGRES_PASSWORD: gifshare
+      POSTGRES_DB: gifshare
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gifshare -d gifshare"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

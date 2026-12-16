@@ -1,0 +1,13 @@
+{
+  // Use TypeScript 7 (native) for the editor. Requires the TypeScript 7 extension.
+  "js/ts.experimental.useTsgo": true,
+
+  // Use a local TypeScript package directory.
+  "js/ts.tsdk.path": "node_modules/@typescript/native",
+
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  }
+}
