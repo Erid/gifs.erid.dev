@@ -37,6 +37,7 @@ export function createUploadQueue({
   concurrency?: number
 }) {
   let entries: UploadEntry[] = []
+  let paused = false
   const listeners = new Set<() => void>()
   const controllers = new Map<string, AbortController>()
 
@@ -46,6 +47,7 @@ export function createUploadQueue({
   }
 
   function startNext() {
+    if (paused) return
     const active = entries.filter(isActive).length
     const waiting = entries.filter((entry) => entry.status === "queued")
     for (const entry of waiting.slice(0, Math.max(0, concurrency - active))) start(entry)
@@ -104,6 +106,19 @@ export function createUploadQueue({
     clearFinished() {
       entries = entries.filter((entry) => entry.status === "queued" || isActive(entry))
       listeners.forEach((listener) => listener())
+    },
+
+    /**
+     * Holds queued files back, e.g. while offline. Uploads already running carry on (and fail
+     * with a clear message if the network is really gone).
+     */
+    pause() {
+      paused = true
+    },
+
+    resume() {
+      paused = false
+      startNext()
     },
 
     /** Cancels in-flight uploads, e.g. when the user signs out. */

@@ -27,6 +27,20 @@ describe("upload queue", () => {
     expect(statuses(queue)).toEqual(["uploading", "uploaded", "uploading", "uploading"])
   })
 
+  it("holds files while paused, lets running uploads finish, and starts them on resume", async () => {
+    const { queue, uploads } = setup()
+    queue.add([gif("running.gif")])
+    queue.pause()
+    queue.add([gif("waiting.gif")])
+    expect(statuses(queue)).toEqual(["uploading", "queued"])
+
+    await uploads[0]!.succeed()
+    expect(statuses(queue)).toEqual(["uploaded", "queued"])
+
+    queue.resume()
+    expect(statuses(queue)).toEqual(["uploaded", "uploading"])
+  })
+
   it("tracks files with the same name separately", async () => {
     const { queue, uploads } = setup()
     queue.add([gif("same.gif"), gif("same.gif")])

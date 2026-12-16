@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router"
+import { OfflineBanner } from "./components/OfflineBanner"
 import { AuthPage } from "./features/auth/AuthPage"
 import { useSessionStatus } from "./features/auth/use-session-status"
 import { GifEditor } from "./features/editor/GifEditor"
@@ -8,22 +9,25 @@ import { LibraryPage } from "./features/library/LibraryPage"
 /** Every screen in the app. Public share links are served by the API, not here. */
 export function AppRoutes() {
   return (
-    <Routes>
-      <Route
-        path="/sign-in"
-        element={
-          <RedirectIfSignedIn>
-            <AuthPage />
-          </RedirectIfSignedIn>
-        }
-      />
-      <Route element={<RequireSession />}>
-        <Route path="/" element={<LibraryPage />}>
-          <Route path="gifs/:id" element={<GifEditor />} />
+    <>
+      <OfflineBanner />
+      <Routes>
+        <Route
+          path="/sign-in"
+          element={
+            <RedirectIfSignedIn>
+              <AuthPage />
+            </RedirectIfSignedIn>
+          }
+        />
+        <Route element={<RequireSession />}>
+          <Route path="/" element={<LibraryPage />}>
+            <Route path="gifs/:id" element={<GifEditor />} />
+          </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </>
   )
 }
 

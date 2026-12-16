@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { API_URL, cards, chooseFiles, sample, signUp } from "./support"
+import { API_URL, cards, chooseFiles, sample, signUp, uploadRow } from "./support"
 
 // One account for these checks; each test leaves the GIF as it found it.
 test.describe.configure({ mode: "serial" })
@@ -54,6 +54,21 @@ test("fits a 390 px wide screen", async () => {
   const box = await page.getByRole("dialog", { name: "Edit GIF" }).boundingBox()
   expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true)
   await page.keyboard.press("Escape")
+})
+
+// Last, as it adds a second GIF.
+test("holds uploads while offline and sends them once back online", async () => {
+  const banner = page.getByText("You’re offline.")
+  await page.context().setOffline(true)
+  await expect(banner).toBeVisible()
+
+  await chooseFiles(page, [sample("checkers.gif", "offline.gif")])
+  await expect(uploadRow(page, "offline.gif")).toContainText("Waiting")
+
+  await page.context().setOffline(false)
+  await expect(banner).toBeHidden()
+  await expect(uploadRow(page, "offline.gif")).toContainText("Uploaded")
+  await expect(cards(page)).toHaveCount(2)
 })
 
 function hasHorizontalOverflow(target: Page) {
