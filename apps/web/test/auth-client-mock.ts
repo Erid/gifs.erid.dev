@@ -8,6 +8,8 @@ type Session = {
     username?: string | null
     displayUsername?: string | null
   }
+  /** Only the settings page reads it, to mark this device. */
+  session?: { token: string }
 } | null
 
 /**
@@ -39,6 +41,24 @@ export const authClient = {
   requestPasswordReset: vi.fn(succeeded),
   resetPassword: vi.fn(succeeded),
   sendVerificationEmail: vi.fn(succeeded),
+  updateUser: vi.fn(succeeded),
+  changePassword: vi.fn(succeeded),
+  deleteUser: vi.fn(succeeded),
+  listSessions: vi.fn(async (): Promise<Result<MockDeviceSession[]>> => ({
+    data: [],
+    error: null,
+  })),
+  revokeSession: vi.fn(succeeded),
+  revokeOtherSessions: vi.fn(succeeded),
+}
+
+type MockDeviceSession = {
+  id: string
+  token: string
+  userAgent: string | null
+  ipAddress: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 export const recheckSession = vi.fn()

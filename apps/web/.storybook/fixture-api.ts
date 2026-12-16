@@ -39,6 +39,7 @@ async function respond(method: string, url: URL, res: ServerResponse) {
     return sendError(res, 405, "READ_ONLY", message)
   }
   if (url.pathname === "/auth/get-session") return sendJson(res, 200, session())
+  if (url.pathname === "/auth/list-sessions") return sendJson(res, 200, deviceSessions())
 
   if (url.pathname === "/gifs") {
     const search = url.searchParams.get("search")?.toLowerCase() ?? ""
@@ -63,9 +64,34 @@ async function respond(method: string, url: URL, res: ServerResponse) {
 function session() {
   const expiresAt = new Date(Date.now() + 86_400_000).toISOString()
   return {
-    session: { id: "session-1", userId: sampleUser.id, expiresAt },
+    session: { id: "session-1", token: "session-1-token", userId: sampleUser.id, expiresAt },
     user: { ...sampleUser, name: "", emailVerified: false },
   }
+}
+
+/** Better Auth's `list-sessions` answer: this browser and a phone. */
+function deviceSessions() {
+  const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
+  return [
+    {
+      id: "session-1",
+      token: "session-1-token",
+      userAgent:
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36",
+      ipAddress: "203.0.113.5",
+      createdAt: hoursAgo(30),
+      updatedAt: hoursAgo(0),
+    },
+    {
+      id: "session-2",
+      token: "session-2-token",
+      userAgent:
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 Version/19.1 Mobile/15E148 Safari/604.1",
+      ipAddress: "198.51.100.23",
+      createdAt: hoursAgo(80),
+      updatedAt: hoursAgo(26),
+    },
+  ]
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {

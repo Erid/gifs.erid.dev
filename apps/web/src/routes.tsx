@@ -10,6 +10,7 @@ import { useVerifiedNotice } from "./features/auth/use-verified-notice"
 import { VerifyEmailBanner } from "./features/auth/VerifyEmailBanner"
 import { GifEditor } from "./features/editor/GifEditor"
 import { LibraryPage } from "./features/library/LibraryPage"
+import { SettingsPage } from "./features/settings/SettingsPage"
 
 /** Every screen in the app. Public share links are served by the API, not here. */
 export function AppRoutes() {
@@ -32,6 +33,7 @@ export function AppRoutes() {
           <Route path="/" element={<LibraryPage />}>
             <Route path="gifs/:id" element={<GifEditor />} />
           </Route>
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

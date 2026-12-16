@@ -91,7 +91,7 @@
   --accent: oklch(0.3 0.05 287);
   --accent-foreground: oklch(0.88 0.08 287);
 
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: oklch(0.75 0.17 22.216);
   --success: oklch(0.72 0.15 155);
 
   --border: oklch(1 0 0 / 10%);

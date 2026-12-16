@@ -1,6 +1,6 @@
-import { ChevronDownIcon, CircleUserIcon, LogOutIcon } from "lucide-react"
+import { ChevronDownIcon, CircleUserIcon, LogOutIcon, SettingsIcon } from "lucide-react"
 import type { ReactNode } from "react"
-import { Link } from "react-router"
+import { Link, useNavigate } from "react-router"
 import { LogoMark } from "@/components/LogoMark"
 import { Button } from "@/components/ui/button"
 import {
@@ -48,6 +48,7 @@ export function AppHeader({ name, onSignOut, children }: AppHeaderProps) {
 }
 
 function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void }) {
+  const navigate = useNavigate()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -68,6 +69,10 @@ function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void 
         <DropdownMenuSeparator />
         <ThemeChoice />
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => navigate("/settings")}>
+          <SettingsIcon aria-hidden />
+          Settings
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={onSignOut}>
           <LogOutIcon aria-hidden />
           Sign out

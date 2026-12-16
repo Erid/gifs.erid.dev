@@ -123,6 +123,14 @@ describe("routes", () => {
     expect(screen.getByRole("heading", { name: "Reset your password" })).toBeInTheDocument()
   })
 
+  it("opens settings from the account menu", async () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    renderAt("/")
+    await userEvent.click(screen.getByRole("button", { name: /Account menu/ }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Settings" }))
+    expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument()
+  })
+
   it("shows a not-found page for unknown paths", () => {
     renderAt("/nowhere")
     expect(screen.getByText("This page doesn't exist.")).toBeInTheDocument()
