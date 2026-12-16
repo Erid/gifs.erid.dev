@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { cards, chooseFiles, sample, signUp } from "./support"
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] })
@@ -9,7 +9,7 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
 }) => {
   const sunrise = sample("sunrise.gif")
   const anonymous = await browser.newContext()
-  const visitor = anonymous.request
+  const visitor = await anonymous.newPage()
 
   // Owner uploads, renames and tags.
   await signUp(page)
@@ -30,22 +30,25 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
   await page.getByRole("button", { name: "Clear search" }).click()
   await expect(page).toHaveURL(/\/$/)
 
-  // Create and copy a link; an anonymous visitor gets the GIF itself.
+  // Create and copy a link; an anonymous visitor sees a page with the GIF.
   const firstUrl = await copyLink(page, "Create link")
-  await expectShared(visitor, firstUrl, sunrise.buffer)
+  await expectShared(visitor, firstUrl, "Sunset", sunrise.buffer)
 
-  // Edits keep the same link working.
+  // Edits keep the same link working, and the page shows the new name.
   await editGif(page, { name: "Sunset again", tags: ["evening"] }, cards(page).first())
-  await expectShared(visitor, firstUrl, sunrise.buffer)
+  await expectShared(visitor, firstUrl, "Sunset again", sunrise.buffer)
 
   // Stopping sharing breaks the link; sharing again gives a new one.
   await cards(page).first().click()
   await page.getByRole("button", { name: "Stop sharing" }).click()
   await expect(page.getByRole("button", { name: "Create link" })).toBeVisible()
-  expect((await visitor.get(firstUrl)).status()).toBe(404)
+  expect((await visitor.goto(firstUrl))?.status()).toBe(404)
+  await expect(
+    visitor.getByRole("heading", { name: "This link doesn’t work anymore" }),
+  ).toBeVisible()
   const secondUrl = await copyLink(page, "Create link", false)
   expect(secondUrl).not.toBe(firstUrl)
-  await expectShared(visitor, secondUrl, sunrise.buffer)
+  await expectShared(visitor, secondUrl, "Sunset again", sunrise.buffer)
 
   // Another user cannot open the owner's GIF and has an empty library.
   const otherContext = await browser.newContext()
@@ -61,7 +64,7 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
   await expect(page.getByRole("button", { name: "Upload GIFs" })).toBeFocused()
   await page.getByRole("button", { name: "Undo" }).click()
   await expect(cards(page)).toHaveCount(1)
-  expect((await visitor.get(secondUrl)).status()).toBe(200)
+  expect((await visitor.request.get(secondUrl)).status()).toBe(200)
 
   // Once the undo window ends the GIF is deleted, and its link stops working.
   await cards(page).first().hover()
@@ -71,7 +74,7 @@ test("shares a GIF through edits, stops sharing and deletes it; others never see
   const undoToast = page.getByRole("button", { name: "Undo" })
   await expect(undoToast).toBeVisible()
   await expect(undoToast).toBeHidden({ timeout: 10_000 })
-  await expect.poll(async () => (await visitor.get(secondUrl)).status()).toBe(404)
+  await expect.poll(async () => (await visitor.request.get(secondUrl)).status()).toBe(404)
   await page.reload()
   await expect(page.getByRole("heading", { name: "No GIFs yet" })).toBeVisible()
 
@@ -110,9 +113,17 @@ async function copyLink(page: Page, button: string, openEditor = true): Promise<
   return url
 }
 
-async function expectShared(visitor: APIRequestContext, url: string, bytes: Buffer) {
-  const response = await visitor.get(url)
-  expect(response.status()).toBe(200)
+/** Opens the share page as an anonymous visitor: the name, the image as shown, and its bytes. */
+async function expectShared(visitor: Page, url: string, name: string, bytes: Buffer) {
+  expect((await visitor.goto(url))?.status()).toBe(200)
+  await expect(visitor.getByRole("heading", { name })).toBeVisible()
+  // Loaded under the page's strict CSP.
+  const image = visitor.getByRole("img", { name })
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0)
+
+  const response = await visitor.request.get(`${url}/image.gif`)
   expect(response.headers()["content-type"]).toBe("image/gif")
   expect(response.headers()["cache-control"]).toBe("no-store")
   expect(await response.body()).toEqual(bytes)

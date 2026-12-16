@@ -127,7 +127,7 @@ Use multipart field `file` exactly once. Start with the filename stripped of pat
 | `DELETE /gifs/:id`                                                                                     | 204 once the item and its share link are inaccessible                                                |
 | `POST /gifs/:id/share-link`                                                                            | 200 with the same URL on repeated or concurrent requests                                             |
 | `DELETE /gifs/:id/share-link`                                                                          | 204; the old link returns 404 and sharing again creates a new URL                                    |
-| `GET /s/:token`                                                                                        | Anonymous 200 with `image/gif`, or 404 for an unknown or revoked link                                |
+| `GET /s/:token`, `GET /s/:token/image.gif`                                                             | Anonymous. The share page (HTML, no script) and the GIF's bytes; 404 for an unknown or revoked link  |
 | `GET /openapi.json`, `GET /docs`                                                                       | API description and Swagger UI                                                                       |
 
 ## Trace an upload
@@ -148,7 +148,7 @@ Search scopes by owner first, then tests whether the lowercased input occurs in 
 
 On the first share request, generate 32 cryptographically random bytes encoded as URL-safe text. Set the token atomically if absent and return the stored value. Build links from the configured public origin. Editing metadata leaves the key and token intact.
 
-Every public request resolves the token against live metadata. The API streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Never log the token. "Stop sharing" clears the token; sharing again generates a new one.
+Every public request resolves the token against live metadata. The share URL (`/s/:token`) opens a small server-rendered page (`features/share/share-page.ts`, Hono's `html` helper, which escapes every value): the GIF, its name, "Open image" and "Download" links, and Open Graph tags so chat apps show a preview. Sharing therefore also reveals the GIF's name, which its owner chose. The page sends `Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'`, `Referrer-Policy: no-referrer` (the token never leaves in a `Referer`), `X-Robots-Tag: noindex` and `Cache-Control: no-store`. Dead links get a friendly HTML page with status 404. `/s/:token/image.gif` streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and answers dead links with the JSON 404 envelope. The page and its image share the per-address rate limit. Never log the token. "Stop sharing" clears the token; sharing again generates a new one.
 
 Deleting removes the owner-scoped row first, so the link fails immediately, even if storage is down. The API then deletes the object as a best effort. An already missing object counts as success. Account deletion follows the same path through the cascade.
 

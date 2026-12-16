@@ -13,6 +13,12 @@ export function isShareToken(value: string): boolean {
   return TOKEN_FORMAT.test(value)
 }
 
+/** The share page: what the owner copies and passes on. */
 export function shareUrl(publicOrigin: string, token: string): string {
   return new URL(`/s/${token}`, publicOrigin).toString()
+}
+
+/** The GIF's bytes behind a share link, for the page's image and link previews. */
+export function shareImageUrl(publicOrigin: string, token: string): string {
+  return new URL(`/s/${token}/image.gif`, publicOrigin).toString()
 }

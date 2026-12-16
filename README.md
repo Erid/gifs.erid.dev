@@ -1,6 +1,6 @@
 # GIF Share
 
-A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL serves the GIF directly and stays valid through edits. Deleting the GIF revokes the link.
+A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL opens a small page with the GIF and a link preview, and stays valid through edits. Deleting the GIF revokes the link.
 
 **Status — phase 3.** Accounts, private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally. Playwright journeys and GitLab CI cover them. The demo video comes next in the [delivery plan](docs/plan.md).
 
@@ -93,8 +93,8 @@ GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `ma
 
 1. Register locally, sign out and sign back in. Drag files over the main area and check the drop indicator. Drop two GIFs and a text file together. Watch each upload finish independently. Clear the finished rows and confirm the GIFs remain in the library.
 2. Click one GIF, rename it and add a unique tag. Use the search bar above the list to find part of its name, then part of the tag. Remove the tag and check the result disappears. Clear the search.
-3. Create a link and open it in a private window. Rename the GIF and change its tags. Reload the same link and check that the browser displays the GIF directly.
+3. Create a link and open it in a private window. Rename the GIF and change its tags. Reload the same link and check that the page shows the new name.
 4. Register a second account in a separate browser session. Its library starts empty. The public link still works.
-5. Delete the original GIF as its owner. A fresh request to the shared URL should return HTTP 404.
+5. Delete the original GIF as its owner. Reload the shared URL: it shows a "This link doesn’t work anymore" page with HTTP 404.
 
 Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps.
