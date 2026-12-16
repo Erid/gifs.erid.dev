@@ -14,4 +14,5 @@ export const auth = createAuth(
     mailFrom: "unused@example.test",
   },
   createDb(placeholderUrl).db,
+  { mailer: { send: async () => {} }, waitUntil: () => {} },
 )

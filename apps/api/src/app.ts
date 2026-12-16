@@ -1,8 +1,9 @@
 import { swaggerUI } from "@hono/swagger-ui"
 import { OpenAPIHono } from "@hono/zod-openapi"
+import type { Context } from "hono"
 import { cors } from "hono/cors"
 import { defineMiddleware } from "hono/handler"
-import { createAuth } from "./auth/auth"
+import { type AuthServices, createAuth } from "./auth/auth"
 import { authRoutes } from "./auth/routes"
 import type { Config } from "./config"
 import { createDb } from "./db/client"
@@ -64,12 +65,12 @@ export function createApp(deps: AppDeps) {
 }
 
 /** Opens a database handle and auth instance for each request, and closes the handle afterwards. */
-function requestScope({ config, storage, rateLimiters }: AppDeps) {
+function requestScope({ config, storage, rateLimiters, mailer }: AppDeps) {
   return defineMiddleware<AppEnv>(async (c, next) => {
     const { db, close } = createDb(config.databaseUrl)
     c.set("config", config)
     c.set("db", db)
-    c.set("auth", createAuth(config, db))
+    c.set("auth", createAuth(config, db, { mailer, waitUntil: backgroundRunner(c) }))
     c.set("storage", storage)
     c.set("rateLimiters", rateLimiters)
     try {
@@ -78,4 +79,17 @@ function requestScope({ config, storage, rateLimiters }: AppDeps) {
       await close()
     }
   })
+}
+
+/**
+ * Workers keep a request alive for `waitUntil` work. Outside Workers (tests, Node) there is no
+ * execution context and the promise simply runs on; callers handle its errors.
+ */
+function backgroundRunner(c: Context<AppEnv>): AuthServices["waitUntil"] {
+  try {
+    const executionCtx = c.executionCtx
+    return (promise) => executionCtx.waitUntil(promise)
+  } catch {
+    return () => {}
+  }
 }
