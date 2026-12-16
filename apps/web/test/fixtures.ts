@@ -14,3 +14,54 @@ export function gifItem(overrides: Partial<GifItem> = {}): GifItem {
     ...overrides,
   }
 }
+
+/**
+ * A small library for stories. Each id ends with the name of the file in tests/fixtures that
+ * `.storybook/fixture-api.ts` serves for it; the sizes are what the grid lays out, so they vary
+ * more than the files do.
+ */
+export const sampleGifs: GifItem[] = [
+  gifItem({
+    id: "sample-1-sunrise",
+    name: "sunrise.gif",
+    tags: ["sky", "warm"],
+    sizeBytes: 361,
+    width: 480,
+    height: 320,
+    isShared: true,
+  }),
+  gifItem({
+    id: "sample-2-checkers",
+    name: "checkers.gif",
+    tags: ["pattern"],
+    sizeBytes: 823,
+    width: 400,
+    height: 400,
+  }),
+  gifItem({
+    id: "sample-3-pulse",
+    name: "pulse.gif",
+    sizeBytes: 1282,
+    width: 270,
+    height: 480,
+  }),
+  gifItem({
+    id: "sample-4-checkers",
+    name: "a rather long name for a very wide banner.gif",
+    tags: ["banner", "wide", "header"],
+    sizeBytes: 2_400_000,
+    width: 960,
+    height: 240,
+  }),
+  gifItem({
+    id: "sample-5-sunrise",
+    name: "older upload.gif",
+    sizeBytes: 9_800_000,
+    width: null,
+    height: null,
+    createdAt: "2026-11-02T09:30:00.000Z",
+  }),
+]
+
+/** The account the stories are signed in as. */
+export const sampleUser = { id: "user-1", email: "ada@example.com" }

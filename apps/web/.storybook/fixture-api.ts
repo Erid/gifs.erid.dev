@@ -1,0 +1,72 @@
+import { readFile } from "node:fs/promises"
+import type { ServerResponse } from "node:http"
+import type { Plugin } from "vite"
+import { sampleGifs, sampleUser } from "../test/fixtures"
+
+/** Where the stories' API lives, on Storybook's own dev server. */
+export const FIXTURE_API_PATH = "/storybook-api"
+
+const FIXTURE_FILES = ["sunrise", "checkers", "pulse"]
+
+/**
+ * A read-only stand-in for the GIF Share API, served by Storybook's dev server and by the story
+ * tests' browser, so stories render the real components (session, list, editor, images) with no
+ * backend and no network. Anything that would change data is refused.
+ */
+export function fixtureApi(): Plugin {
+  return {
+    name: "gif-share-fixture-api",
+    // An expression, not a string: the auth client wants an absolute URL, and the origin is
+    // only known in the browser.
+    config: () => ({
+      define: {
+        "import.meta.env.VITE_API_URL": `(location.origin + ${JSON.stringify(FIXTURE_API_PATH)})`,
+      },
+    }),
+    configureServer(server) {
+      server.middlewares.use(FIXTURE_API_PATH, (req, res) => {
+        void respond(req.method ?? "GET", new URL(req.url ?? "/", "http://stories"), res)
+      })
+    },
+  }
+}
+
+async function respond(method: string, url: URL, res: ServerResponse) {
+  if (method !== "GET") return sendError(res, 405, "READ_ONLY", "Stories can’t change data.")
+  if (url.pathname === "/auth/get-session") return sendJson(res, 200, session())
+
+  if (url.pathname === "/gifs") {
+    const search = url.searchParams.get("search")?.toLowerCase() ?? ""
+    const items = sampleGifs.filter(
+      (gif) =>
+        gif.name.toLowerCase().includes(search) || gif.tags.some((tag) => tag.includes(search)),
+    )
+    return sendJson(res, 200, { items })
+  }
+
+  const [, , id, content] = url.pathname.split("/")
+  const gif = sampleGifs.find((item) => item.id === decodeURIComponent(id ?? ""))
+  if (!gif) return sendError(res, 404, "NOT_FOUND", "GIF not found.")
+  if (!content) return sendJson(res, 200, gif)
+
+  const file = FIXTURE_FILES.find((name) => gif.id.endsWith(name)) ?? "checkers"
+  const bytes = await readFile(new URL(`../../../tests/fixtures/${file}.gif`, import.meta.url))
+  res.writeHead(200, { "Content-Type": "image/gif" }).end(bytes)
+}
+
+/** Better Auth's `get-session` answer for the sample account. */
+function session() {
+  const expiresAt = new Date(Date.now() + 86_400_000).toISOString()
+  return {
+    session: { id: "session-1", userId: sampleUser.id, expiresAt },
+    user: { ...sampleUser, name: "", emailVerified: false },
+  }
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown) {
+  res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body))
+}
+
+function sendError(res: ServerResponse, status: number, code: string, message: string) {
+  sendJson(res, status, { error: { code, message } })
+}

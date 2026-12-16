@@ -14,6 +14,7 @@ export default defineConfig(
       "**/worker-configuration.d.ts",
       "tests/e2e/test-results/",
       "tests/e2e/playwright-report/",
+      "**/storybook-static/",
     ],
   },
   {
@@ -36,7 +37,7 @@ export default defineConfig(
     extends: [reactHooks.configs.flat.recommended],
   },
   {
-    files: ["apps/api/**/*.ts", "tests/e2e/**/*.ts", "*.js"],
+    files: ["apps/api/**/*.ts", "apps/web/.storybook/fixture-api.ts", "tests/e2e/**/*.ts", "*.js"],
     languageOptions: { globals: globals.node },
   },
   // Last: turn off rules that conflict with Prettier's formatting.

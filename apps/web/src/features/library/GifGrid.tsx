@@ -94,7 +94,8 @@ export function GifGrid(props: GifGridProps) {
     <ul
       aria-label="Your GIFs"
       aria-busy={isUpdating}
-      className={cn(rowsClass, "transition-opacity", isUpdating && "opacity-60")}
+      // Dims only the pictures, so the names keep their contrast while new results load.
+      className={cn(rowsClass, "[&_img]:transition-opacity", isUpdating && "[&_img]:opacity-50")}
     >
       {gifs.map((gif) => (
         <GifCard key={gif.id} gif={gif} onCopyLink={props.onCopyLink} onDelete={props.onDelete} />

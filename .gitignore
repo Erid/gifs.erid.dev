@@ -13,3 +13,8 @@ apps/api/worker-configuration.d.ts
 # Playwright output, kept after failed E2E runs
 tests/e2e/test-results/
 tests/e2e/playwright-report/
+
+# Storybook output, and screenshots Vitest's browser mode saves for failed story tests
+storybook-static/
+debug-storybook.log
+__screenshots__/

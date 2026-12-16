@@ -21,7 +21,7 @@
     "typecheck": "pnpm --recursive typecheck && tsc -p tests/e2e",
     "test": "pnpm --recursive test",
     "build": "pnpm --recursive build",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm --filter web test:stories && pnpm build",
     "e2e": "node tests/e2e/run.ts",
     "e2e:install": "playwright install --only-shell chromium"
   },
