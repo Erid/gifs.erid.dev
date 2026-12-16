@@ -1,0 +1,119 @@
+import { randomBytes } from "node:crypto"
+import { describe, expect, it } from "vitest"
+import { createTestApp, request, signUp, uniqueEmail } from "../../test/helpers"
+
+const app = createTestApp()
+
+describe("usernames", () => {
+  it("keeps the spelling for display and stores a lowercase username", async () => {
+    const name = `Erid.${uniqueName()}`
+    const { cookie } = await signUpWithUsername(name)
+
+    expect(await sessionUser(cookie)).toMatchObject({
+      username: name.toLowerCase(),
+      displayUsername: name,
+    })
+  })
+
+  it("rejects a username taken in any case", async () => {
+    const name = uniqueName()
+    expect((await signUpWithUsername(name)).response.status).toBe(200)
+
+    const { response } = await signUpWithUsername(name.toUpperCase())
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ code: "USERNAME_IS_ALREADY_TAKEN" })
+  })
+
+  it.each([
+    ["ab", "USERNAME_TOO_SHORT"],
+    ["a".repeat(31), "USERNAME_TOO_LONG"],
+    ["has space", "INVALID_USERNAME"],
+    ["émile", "INVALID_USERNAME"],
+  ])("rejects %j with %s", async (name, code) => {
+    const { response } = await signUpWithUsername(name)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ code })
+  })
+
+  it("says whether a username is free", async () => {
+    const name = uniqueName()
+    expect(await available(name)).toBe(true)
+    await signUpWithUsername(name)
+    expect(await available(name.toUpperCase())).toBe(false)
+  })
+
+  it("lets the user change their username, but not to someone else's", async () => {
+    const taken = uniqueName()
+    await signUpWithUsername(taken)
+    const { cookie } = await signUpWithUsername(uniqueName())
+
+    const clash = await updateUsername(cookie, taken)
+    expect(clash.status).toBe(400)
+
+    const renamed = `New_${uniqueName()}`
+    expect((await updateUsername(cookie, renamed)).status).toBe(200)
+    expect(await sessionUser(cookie)).toMatchObject({
+      username: renamed.toLowerCase(),
+      displayUsername: renamed,
+    })
+  })
+
+  it("leaves accounts without a username working", async () => {
+    const { cookie } = await signUp(app)
+    expect(await sessionUser(cookie)).toMatchObject({ username: null, displayUsername: null })
+
+    const renamed = uniqueName()
+    expect((await updateUsername(cookie, renamed)).status).toBe(200)
+    expect(await sessionUser(cookie)).toMatchObject({ username: renamed.toLowerCase() })
+  })
+
+  it("keeps signing in email-only", async () => {
+    const name = uniqueName()
+    const { password } = await signUpWithUsername(name)
+    const response = await request(app, "/auth/sign-in/username", {
+      method: "POST",
+      body: JSON.stringify({ username: name, password }),
+    })
+    expect(response.status).toBe(404)
+  })
+})
+
+/** Letters and digits only, unique per call, within the 30-character limit. */
+function uniqueName(): string {
+  return `u${randomBytes(6).toString("hex")}`
+}
+
+async function signUpWithUsername(username: string) {
+  const email = uniqueEmail()
+  const password = "correct-horse-1"
+  const response = await request(app, "/auth/sign-up/email", {
+    method: "POST",
+    body: JSON.stringify({ email, password, name: "", username }),
+  })
+  const cookie = response.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ")
+  return { response, email, password, cookie }
+}
+
+async function sessionUser(cookie: string) {
+  const response = await request(app, "/auth/get-session", { headers: { cookie } })
+  return ((await response.json()) as { user: Record<string, unknown> }).user
+}
+
+async function available(username: string): Promise<boolean> {
+  const response = await request(app, "/auth/is-username-available", {
+    method: "POST",
+    body: JSON.stringify({ username }),
+  })
+  return ((await response.json()) as { available: boolean }).available
+}
+
+function updateUsername(cookie: string, username: string) {
+  return request(app, "/auth/update-user", {
+    method: "POST",
+    headers: { cookie },
+    body: JSON.stringify({ username }),
+  })
+}

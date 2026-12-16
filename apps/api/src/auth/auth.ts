@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { APIError, createAuthMiddleware } from "better-auth/api"
-import { admin, bearer, openAPI } from "better-auth/plugins"
+import { admin, bearer, openAPI, username } from "better-auth/plugins"
 import type { Config } from "../config"
 import type { Database } from "../db/client"
 import * as schema from "../db/schema"
@@ -39,6 +39,8 @@ export function createAuth(config: Config, db: Database, { mailer, waitUntil }: 
     // Browser origins allowed to send cookie-authenticated requests.
     trustedOrigins: [config.webOrigin],
     database: drizzleAdapter(db, { provider: "pg", schema }),
+    // Usernames are for display; signing in stays email-only (see the username plugin below).
+    disabledPaths: ["/sign-in/username"],
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
@@ -79,6 +81,10 @@ export function createAuth(config: Config, db: Database, { mailer, waitUntil }: 
             message: "Enter your password to delete your account.",
           })
         }
+        // The plugin sets the display spelling only at sign-up; keep it in step on a rename.
+        if (ctx.path === "/update-user" && ctx.body?.username && !ctx.body.displayUsername) {
+          return { context: { body: { ...ctx.body, displayUsername: ctx.body.username } } }
+        }
       }),
     },
     session: {
@@ -110,6 +116,10 @@ export function createAuth(config: Config, db: Database, { mailer, waitUntil }: 
       openAPI(),
       // Admin role for account management (list, ban, remove users).
       admin(),
+      // Unique, case-insensitive usernames shown instead of the email: 3–30 letters, digits, `_`
+      // or `.`. `username` is stored lowercase; `displayUsername` keeps the spelling as typed.
+      // Accounts created before usernames have neither; the web app falls back to the email.
+      username(),
     ],
   })
 }
