@@ -26,16 +26,18 @@ Cost: Workers Paid ($5/month) covers both Workers, Hyperdrive and the rate limit
 - **Hyperdrive.** A Worker can't keep database connections open between requests, so without Hyperdrive every request would open a new TCP and TLS connection to Neon. That costs several round trips before the first query runs. Hyperdrive keeps a pool of open connections near Neon, and the Worker connects to it quickly. Query caching is **disabled**. Otherwise, repeated reads could be answered from a cache for up to a minute: a deleted GIF's link would keep working, and a revoked session would still be accepted.
 - **Smart Placement.** Every request makes several queries in a row, so the API Worker runs near the database rather than near each visitor.
 - **R2.** Object storage with no egress fees. The bucket has no public access; bytes leave only through the API's authenticated or share-link routes.
+- **Resend.** Sends account email (confirmation and password reset) over HTTPS from `mail.erid.dev`; Workers can't open SMTP connections. The key can only send from that domain.
 - **Cloudflare rate limiting.** A binding with no extra service to run. It's approximate (counted per location), which is enough for abuse protection. See [rate limits](architecture.md#rate-limits).
 
 ## Secrets and where they live
 
-| Value                      | Stored                                                  | Who can read it                          |
-| -------------------------- | ------------------------------------------------------- | ---------------------------------------- |
-| `BETTER_AUTH_SECRET`       | Cloudflare Worker secret                                | Only the running Worker                  |
-| Neon connection string     | Hyperdrive config (encrypted) and `apps/api/.prod.vars` | Hyperdrive; your machine, for migrations |
-| Hyperdrive ID, bucket name | `apps/api/wrangler.jsonc` (committed)                   | Anyone; useless outside the account      |
-| Users' sessions and tokens | Neon `session` table                                    | The API                                  |
+| Value                      | Stored                                                                   | Who can read it                          |
+| -------------------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
+| `BETTER_AUTH_SECRET`       | Cloudflare Worker secret                                                 | Only the running Worker                  |
+| Neon connection string     | Hyperdrive config (encrypted) and `apps/api/.prod.vars`                  | Hyperdrive; your machine, for migrations |
+| `RESEND_API_KEY`           | Cloudflare Worker secret, copied by bootstrap from `apps/api/.prod.vars` | The running Worker; your machine         |
+| Hyperdrive ID, bucket name | `apps/api/wrangler.jsonc` (committed)                                    | Anyone; useless outside the account      |
+| Users' sessions and tokens | Neon `session` table                                                     | The API                                  |
 
 The repository and CI hold no production secret.
 

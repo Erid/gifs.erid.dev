@@ -13,10 +13,13 @@ export WRANGLER_HIDE_BANNER=true
 
 main() {
   require_login
+  # Both read first, so a missing value stops the script before it changes anything.
   database_url=$(read_database_url)
+  resend_api_key=$(read_resend_api_key)
   ensure_bucket
   ensure_hyperdrive "$database_url"
   ensure_auth_secret
+  ensure_resend_key "$resend_api_key"
 }
 
 require_login() {
@@ -66,6 +69,19 @@ ensure_auth_secret() {
   else
     echo "Setting a new BETTER_AUTH_SECRET."
     openssl rand -base64 32 | wrangler secret put BETTER_AUTH_SECRET --env production >/dev/null
+  fi
+}
+
+# Copies the key from .prod.vars into a Worker secret, once. It goes through stdin, so it never
+# appears in the process list or the output. `wrangler deploy` refuses to publish without it.
+ensure_resend_key() {
+  if wrangler secret list --env production 2>/dev/null | grep -q '"RESEND_API_KEY"'; then
+    echo "RESEND_API_KEY is set. To replace it, update $PROD_VARS and run:"
+    echo "  pnpm --dir apps/api exec wrangler secret delete RESEND_API_KEY --env production"
+    echo "  pnpm release:bootstrap"
+  else
+    echo "Setting RESEND_API_KEY from $PROD_VARS."
+    printf '%s' "$1" | wrangler secret put RESEND_API_KEY --env production >/dev/null
   fi
 }
 
