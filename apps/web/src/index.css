@@ -62,8 +62,9 @@
   --accent: oklch(0.95 0.03 287);
   --accent-foreground: oklch(0.38 0.15 287);
 
-  --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.55 0.15 155);
+  /* Darker than shadcn's default, so red text passes 4.5:1 on cards and its own tint. */
+  --destructive: oklch(0.52 0.22 27.325);
+  --success: oklch(0.5 0.13 155);
 
   --border: oklch(0.91 0.008 286);
   --input: oklch(0.91 0.008 286);

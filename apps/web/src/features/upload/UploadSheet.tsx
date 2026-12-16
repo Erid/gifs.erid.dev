@@ -54,7 +54,12 @@ export function UploadSheet({ entries, onClearFinished }: UploadSheetProps) {
         {active} uploads active, {failed} failed.
       </p>
       {expanded && (
-        <ul id={listId} className="max-h-72 divide-y overflow-y-auto border-t">
+        <ul
+          id={listId}
+          // Focusable, so the keyboard can scroll a long list: the rows hold no controls.
+          tabIndex={0}
+          className="max-h-72 divide-y overflow-y-auto border-t outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        >
           {entries.map((entry) => (
             <UploadRow key={entry.id} entry={entry} />
           ))}

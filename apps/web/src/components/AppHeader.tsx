@@ -1,4 +1,4 @@
-import { ChevronDownIcon, LogOutIcon } from "lucide-react"
+import { ChevronDownIcon, CircleUserIcon, LogOutIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { LogoMark } from "@/components/LogoMark"
@@ -52,12 +52,9 @@ function AccountMenu({ email, onSignOut }: { email: string; onSignOut: () => voi
       <DropdownMenuTrigger
         render={
           <Button variant="ghost" size="lg" aria-label={`Account menu for ${email}`}>
-            <span
-              aria-hidden
-              className="flex size-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground uppercase"
-            >
-              {email.charAt(0)}
-            </span>
+            {/* An icon, not the email's first letter: the button's visible text must stay part of
+                its accessible name, which speech control relies on. */}
+            <CircleUserIcon aria-hidden className="size-5 text-muted-foreground" />
             <span className="hidden max-w-48 truncate text-muted-foreground md:inline">
               {email}
             </span>

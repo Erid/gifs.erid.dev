@@ -32,7 +32,12 @@ export function fixtureApi(): Plugin {
 }
 
 async function respond(method: string, url: URL, res: ServerResponse) {
-  if (method !== "GET") return sendError(res, 405, "READ_ONLY", "Stories can’t change data.")
+  if (method !== "GET") {
+    // Better Auth's errors carry `message` at the top level; the API wraps it in `error`.
+    const message = "Stories can’t change data."
+    if (url.pathname.startsWith("/auth/")) return sendJson(res, 405, { code: "READ_ONLY", message })
+    return sendError(res, 405, "READ_ONLY", message)
+  }
   if (url.pathname === "/auth/get-session") return sendJson(res, 200, session())
 
   if (url.pathname === "/gifs") {
