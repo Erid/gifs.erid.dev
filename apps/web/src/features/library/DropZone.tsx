@@ -1,12 +1,17 @@
+import { ImageUpIcon } from "lucide-react"
 import { useEffect, useState, type DragEvent, type ReactNode } from "react"
 
 type DropZoneProps = {
   onFiles: (files: File[]) => void
+  className?: string
   children: ReactNode
 }
 
-/** Accepts files dropped anywhere inside it and shows an indicator while files hover over it. */
-export function DropZone({ onFiles, children }: DropZoneProps) {
+/**
+ * Accepts files dropped anywhere inside it. While files hover, a full-screen overlay shows where
+ * they will go; it ignores the pointer, so the drop still lands on the zone underneath.
+ */
+export function DropZone({ onFiles, className, children }: DropZoneProps) {
   // Counts nested dragenter/dragleave pairs so moving over child elements doesn't flicker.
   const [depth, setDepth] = useState(0)
   usePreventFileDropNavigation()
@@ -37,7 +42,7 @@ export function DropZone({ onFiles, children }: DropZoneProps) {
 
   return (
     <div
-      className="relative flex-1"
+      className={className}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -47,9 +52,15 @@ export function DropZone({ onFiles, children }: DropZoneProps) {
       {depth > 0 && (
         <div
           role="status"
-          className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-xl border-4 border-dashed border-primary bg-accent/90"
+          className="pointer-events-none fixed inset-0 z-50 bg-background/80 p-4 backdrop-blur-sm animate-in fade-in-0"
         >
-          <p className="text-lg font-semibold text-primary">Drop GIFs to upload</p>
+          <div className="flex h-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary bg-primary/5 text-center">
+            <span className="flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <ImageUpIcon aria-hidden className="size-7" />
+            </span>
+            <p className="font-heading text-xl font-semibold">Drop GIFs to upload</p>
+            <p className="text-sm text-muted-foreground">GIF files up to 10 MB each</p>
+          </div>
         </div>
       )}
     </div>

@@ -22,7 +22,7 @@ export async function signUp(page: Page): Promise<void> {
   await page.goto("/sign-in")
   await page.getByRole("button", { name: "Create an account" }).click()
   await page.getByLabel("Email").fill(email)
-  await page.getByLabel("Password").fill(password)
+  await page.getByLabel("Password", { exact: true }).fill(password)
 
   for (let attempt = 1; ; attempt++) {
     await page.getByRole("button", { name: "Create account" }).click()

@@ -44,28 +44,28 @@ function Library({ userId, email }: { userId: string; email: string }) {
   }, [focusUpload])
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <AppHeader email={email} onSignOut={signOut}>
-        <SearchBox />
-        <Button ref={uploadButton} size="lg" onClick={chooseFiles} className="shrink-0">
-          <UploadIcon aria-hidden />
-          Upload GIFs
-        </Button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/gif"
-          multiple
-          hidden
-          data-testid="file-input"
-          onChange={(event) => {
-            uploads.addFiles(Array.from(event.target.files ?? []))
-            event.target.value = ""
-          }}
-        />
-      </AppHeader>
+    <>
+      <DropZone onFiles={uploads.addFiles} className="flex min-h-screen flex-col">
+        <AppHeader email={email} onSignOut={signOut}>
+          <SearchBox />
+          <Button ref={uploadButton} size="lg" onClick={chooseFiles} className="shrink-0">
+            <UploadIcon aria-hidden />
+            Upload GIFs
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/gif"
+            multiple
+            hidden
+            data-testid="file-input"
+            onChange={(event) => {
+              uploads.addFiles(Array.from(event.target.files ?? []))
+              event.target.value = ""
+            }}
+          />
+        </AppHeader>
 
-      <DropZone onFiles={uploads.addFiles}>
         <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-40">
           <GifGrid
             gifs={gifs.data}
@@ -93,7 +93,7 @@ function Library({ userId, email }: { userId: string; email: string }) {
       />
       <UploadSheet entries={uploads.entries} onClearFinished={uploads.clearFinished} />
       <Outlet context={{ neighbourOf } satisfies LibraryOutlet} />
-    </div>
+    </>
   )
 }
 

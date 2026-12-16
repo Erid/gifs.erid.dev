@@ -18,8 +18,24 @@ describe("AuthPage", () => {
     await userEvent.type(screen.getByLabelText("Password"), "whatever")
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }))
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid email address.")
+    const email = screen.getByLabelText("Email")
+    expect(email).toHaveFocus()
+    expect(email).toBeInvalid()
+    expect(email).toHaveAccessibleDescription("Enter a valid email address.")
     expect(authClient.signIn.email).not.toHaveBeenCalled()
+  })
+
+  it("marks every invalid field and clears a field's error once it is edited", async () => {
+    renderPage()
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }))
+    const email = screen.getByLabelText("Email")
+    const password = screen.getByLabelText("Password")
+    expect(email).toHaveAccessibleDescription("Enter a valid email address.")
+    expect(password).toHaveAccessibleDescription("Enter your password.")
+
+    await userEvent.type(password, "x")
+    expect(password).not.toHaveAccessibleDescription()
+    expect(email).toBeInvalid()
   })
 
   it("requires 8 characters when creating an account", async () => {
@@ -29,8 +45,24 @@ describe("AuthPage", () => {
     await userEvent.type(screen.getByLabelText("Password"), "short")
     await userEvent.click(screen.getByRole("button", { name: "Create account" }))
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Use at least 8 characters")
+    const password = screen.getByLabelText("Password")
+    expect(password).toHaveFocus()
+    expect(password).toHaveAccessibleDescription(
+      "Use at least 8 characters for your password. 8 to 128 characters.",
+    )
     expect(authClient.signUp.email).not.toHaveBeenCalled()
+  })
+
+  it("shows and hides the password", async () => {
+    renderPage()
+    const password = screen.getByLabelText("Password")
+    expect(password).toHaveAttribute("type", "password")
+
+    await userEvent.click(screen.getByRole("button", { name: "Show password" }))
+    expect(password).toHaveAttribute("type", "text")
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide password" }))
+    expect(password).toHaveAttribute("type", "password")
   })
 
   it("creates an account and returns to the library", async () => {

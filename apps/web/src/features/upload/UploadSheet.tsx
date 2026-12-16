@@ -1,5 +1,18 @@
-import { useId, useState } from "react"
-import { isActive, isFinished, type UploadEntry } from "./upload-queue"
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  ClockIcon,
+  FileIcon,
+  Loader2Icon,
+  type LucideIcon,
+} from "lucide-react"
+import { cn } from "cn"
+import { useCallback, useId, useState } from "react"
+import { isActive, isFinished, type UploadEntry, type UploadStatus } from "./upload-queue"
+import { Button } from "@/components/ui/button"
+import { formatBytes } from "@/lib/format"
 
 type UploadSheetProps = {
   entries: UploadEntry[]
@@ -15,40 +28,33 @@ export function UploadSheet({ entries, onClearFinished }: UploadSheetProps) {
   const active = entries.filter((entry) => isActive(entry) || entry.status === "queued").length
   const failed = entries.filter((entry) => entry.status === "failed").length
   const hasFinished = entries.some(isFinished)
+  const Chevron = expanded ? ChevronDownIcon : ChevronUpIcon
 
   return (
     <section
       aria-label="Uploads"
-      className="fixed inset-x-0 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-xl border border-b-0 border-border bg-card shadow-lg sm:right-4 sm:left-auto sm:mx-0"
+      className="fixed inset-x-0 bottom-0 z-20 overflow-hidden rounded-t-xl border border-b-0 bg-card shadow-lg sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 sm:rounded-xl sm:border-b"
     >
-      <div className="flex items-center justify-between gap-2 px-4 py-3">
-        <button
-          type="button"
+      <div className="flex items-center justify-between gap-2 p-2">
+        <Button
+          variant="ghost"
           aria-expanded={expanded}
           aria-controls={listId}
           onClick={() => setExpanded(!expanded)}
-          className="flex items-center gap-2 text-sm font-semibold"
+          className="font-semibold"
         >
-          <span aria-hidden="true">{expanded ? "▾" : "▸"}</span>
+          <Chevron aria-hidden />
           Uploads · {active} active{failed > 0 ? ` · ${failed} failed` : ""}
-        </button>
-        <button
-          type="button"
-          onClick={onClearFinished}
-          disabled={!hasFinished}
-          className="rounded-md px-2 py-1 text-sm font-medium text-primary hover:bg-accent disabled:text-muted-foreground/60 disabled:hover:bg-transparent"
-        >
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onClearFinished} disabled={!hasFinished}>
           Clear finished
-        </button>
+        </Button>
       </div>
       <p className="sr-only" aria-live="polite">
         {active} uploads active, {failed} failed.
       </p>
       {expanded && (
-        <ul
-          id={listId}
-          className="max-h-64 divide-y divide-border overflow-y-auto border-t border-border"
-        >
+        <ul id={listId} className="max-h-72 divide-y overflow-y-auto border-t">
           {entries.map((entry) => (
             <UploadRow key={entry.id} entry={entry} />
           ))}
@@ -60,26 +66,74 @@ export function UploadSheet({ entries, onClearFinished }: UploadSheetProps) {
 
 function UploadRow({ entry }: { entry: UploadEntry }) {
   const percent = Math.round(entry.progress * 100)
+  const { icon: Icon, className } = statusIcon[entry.status]
   return (
-    <li className="space-y-1 px-4 py-2 text-sm">
-      <div className="flex items-center justify-between gap-3">
-        <span className="truncate font-medium">{entry.file.name}</span>
-        <span className={statusClass[entry.status]}>{statusLabel(entry, percent)}</span>
+    <li className="flex items-center gap-3 px-4 py-2.5 text-sm">
+      <Thumbnail file={entry.file} />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="truncate font-medium">{entry.file.name}</p>
+        {entry.status === "uploading" ? (
+          <div
+            role="progressbar"
+            aria-label={`Uploading ${entry.file.name}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className="h-1.5 overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width]"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        ) : (
+          <p className="truncate text-xs text-muted-foreground">
+            {entry.error ? (
+              <span className="text-destructive">{entry.error}</span>
+            ) : (
+              formatBytes(entry.file.size)
+            )}
+          </p>
+        )}
       </div>
-      {entry.status === "uploading" && (
-        <div
-          role="progressbar"
-          aria-label={`Uploading ${entry.file.name}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          className="h-1.5 overflow-hidden rounded-full bg-muted"
-        >
-          <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
-        </div>
-      )}
-      {entry.error && <p className="text-destructive">{entry.error}</p>}
+      <span className={cn("flex shrink-0 items-center gap-1.5 text-xs font-medium", className)}>
+        <Icon aria-hidden className={cn("size-4", isActive(entry) && "animate-spin")} />
+        {statusLabel(entry, percent)}
+      </span>
     </li>
+  )
+}
+
+/**
+ * A preview of the chosen file. The object URL lives as long as the image element; a file the
+ * browser can't show (such as a rejected non-GIF) falls back to a file icon.
+ */
+function Thumbnail({ file }: { file: File }) {
+  const [broken, setBroken] = useState(false)
+  const showFile = useCallback(
+    (img: HTMLImageElement | null) => {
+      if (!img) return
+      const url = URL.createObjectURL(file)
+      img.src = url
+      return () => URL.revokeObjectURL(url)
+    },
+    [file],
+  )
+  const box = "size-10 shrink-0 rounded-md bg-muted"
+  if (broken) {
+    return (
+      <span className={cn(box, "flex items-center justify-center text-muted-foreground")}>
+        <FileIcon aria-hidden className="size-4" />
+      </span>
+    )
+  }
+  return (
+    <img
+      ref={showFile}
+      alt=""
+      onError={() => setBroken(true)}
+      className={cn(box, "object-cover")}
+    />
   )
 }
 
@@ -98,10 +152,10 @@ function statusLabel(entry: UploadEntry, percent: number): string {
   }
 }
 
-const statusClass: Record<UploadEntry["status"], string> = {
-  queued: "shrink-0 text-muted-foreground",
-  uploading: "shrink-0 text-muted-foreground tabular-nums",
-  processing: "shrink-0 text-muted-foreground",
-  uploaded: "shrink-0 font-medium text-success",
-  failed: "shrink-0 font-medium text-destructive",
+const statusIcon: Record<UploadStatus, { icon: LucideIcon; className: string }> = {
+  queued: { icon: ClockIcon, className: "text-muted-foreground" },
+  uploading: { icon: Loader2Icon, className: "text-muted-foreground tabular-nums" },
+  processing: { icon: Loader2Icon, className: "text-muted-foreground" },
+  uploaded: { icon: CircleCheckIcon, className: "text-success" },
+  failed: { icon: CircleAlertIcon, className: "text-destructive" },
 }

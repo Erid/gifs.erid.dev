@@ -1,6 +1,7 @@
-import { ChevronDownIcon, ImagePlayIcon, LogOutIcon } from "lucide-react"
+import { ChevronDownIcon, LogOutIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
+import { LogoMark } from "@/components/LogoMark"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -29,9 +30,7 @@ export function AppHeader({ email, onSignOut, children }: AppHeaderProps) {
           to="/"
           className="flex items-center gap-2 rounded-md font-heading text-lg font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <ImagePlayIcon aria-hidden className="size-4.5" />
-          </span>
+          <LogoMark />
           GIF Share
         </Link>
         {children && (

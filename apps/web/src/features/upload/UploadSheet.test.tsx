@@ -1,10 +1,20 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { UploadEntry } from "./upload-queue"
 import { UploadSheet } from "./UploadSheet"
 
 describe("UploadSheet", () => {
+  // jsdom has no object URLs; the thumbnails only need a string and a matching revoke.
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => "blob:preview")
+    URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => {
+    Reflect.deleteProperty(URL, "createObjectURL")
+    Reflect.deleteProperty(URL, "revokeObjectURL")
+  })
+
   it("renders nothing without uploads", () => {
     const { container } = render(<UploadSheet entries={[]} onClearFinished={vi.fn()} />)
     expect(container).toBeEmptyDOMElement()
@@ -51,6 +61,17 @@ describe("UploadSheet", () => {
       />,
     )
     expect(screen.getByRole("button", { name: "Clear finished" })).toBeDisabled()
+  })
+
+  it("previews each file and releases the preview when the row goes away", () => {
+    const { rerender } = render(
+      <UploadSheet entries={[entry("a.gif", { status: "queued" })]} onClearFinished={vi.fn()} />,
+    )
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1)
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+
+    rerender(<UploadSheet entries={[]} onClearFinished={vi.fn()} />)
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview")
   })
 
   it("collapses and expands the list", async () => {

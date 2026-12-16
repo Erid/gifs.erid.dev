@@ -1,8 +1,16 @@
-import { useId, useState, type SubmitEvent } from "react"
+import { EyeIcon, EyeOffIcon, Loader2Icon } from "lucide-react"
+import { useId, useRef, useState, type RefObject, type SubmitEvent } from "react"
 import { useLocation, useNavigate } from "react-router"
 import { authClient } from "./auth-client"
+import { LogoMark } from "@/components/LogoMark"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 
 type Mode = "sign-in" | "sign-up"
+
+type FieldErrors = { email?: string; password?: string }
 
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 128
@@ -12,28 +20,38 @@ export function AuthPage() {
   const [mode, setMode] = useState<Mode>("sign-in")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [error, setError] = useState<string>()
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [serverError, setServerError] = useState<string>()
   const [pending, setPending] = useState(false)
+  const emailInput = useRef<HTMLInputElement>(null)
+  const passwordInput = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const location = useLocation()
-  const ids = { email: useId(), password: useId(), hint: useId(), error: useId() }
+  const ids = {
+    email: useId(),
+    emailError: useId(),
+    password: useId(),
+    passwordError: useId(),
+    hint: useId(),
+  }
   const isSignUp = mode === "sign-up"
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    const problem = validate(mode, email, password)
-    if (problem) {
-      setError(problem)
-      return
-    }
-    setError(undefined)
+    const problems = validate(mode, email, password)
+    setFieldErrors(problems)
+    setServerError(undefined)
+    // Focusing the first invalid field makes screen readers read its error.
+    if (problems.email) return emailInput.current?.focus()
+    if (problems.password) return passwordInput.current?.focus()
+
     setPending(true)
-    const { error: authError } = isSignUp
+    const { error } = isSignUp
       ? await authClient.signUp.email({ email: email.trim(), password, name: "" })
       : await authClient.signIn.email({ email: email.trim(), password })
     setPending(false)
-    if (authError) {
-      setError(authError.message ?? "Something went wrong. Try again.")
+    if (error) {
+      setServerError(error.message ?? "Something went wrong. Try again.")
       return
     }
     navigate(returnPath(location.state), { replace: true })
@@ -41,96 +59,165 @@ export function AuthPage() {
 
   function switchMode() {
     setMode(isSignUp ? "sign-in" : "sign-up")
-    setError(undefined)
+    setFieldErrors({})
+    setServerError(undefined)
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">
-          {isSignUp ? "Create your account" : "Sign in to GIF Share"}
-        </h1>
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
-          <div className="space-y-1">
-            <label htmlFor={ids.email} className="block text-sm font-medium">
-              Email
-            </label>
-            <input
-              id={ids.email}
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor={ids.password} className="block text-sm font-medium">
-              Password
-            </label>
-            <input
-              id={ids.password}
-              type="password"
-              autoComplete={isSignUp ? "new-password" : "current-password"}
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-describedby={isSignUp ? ids.hint : undefined}
-              className={inputClass}
-            />
-            {isSignUp && (
-              <p id={ids.hint} className="text-xs text-muted-foreground">
-                {PASSWORD_MIN_LENGTH} to {PASSWORD_MAX_LENGTH} characters.
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-muted/40 p-4">
+      <p className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
+        <LogoMark />
+        GIF Share
+      </p>
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <h1 className="font-heading text-xl font-semibold">
+            {isSignUp ? "Create your account" : "Sign in to GIF Share"}
+          </h1>
+          <CardDescription>
+            {isSignUp
+              ? "Upload, tag and share your GIFs."
+              : "Welcome back. Sign in to see your GIFs."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+            {serverError && (
+              <p
+                role="alert"
+                className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {serverError}
               </p>
             )}
-          </div>
-          {error && (
-            <p
-              id={ids.error}
-              role="alert"
-              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
-          >
-            {pending ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-sm text-muted-foreground">
-          {isSignUp ? "Already have an account?" : "New here?"}{" "}
-          <button
-            type="button"
-            onClick={switchMode}
-            className="font-medium text-primary hover:underline"
-          >
+            <div className="space-y-1.5">
+              <Label htmlFor={ids.email}>Email</Label>
+              <Input
+                ref={emailInput}
+                id={ids.email}
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value)
+                  setFieldErrors({ ...fieldErrors, email: undefined })
+                }}
+                aria-invalid={fieldErrors.email ? true : undefined}
+                aria-describedby={fieldErrors.email ? ids.emailError : undefined}
+                className="h-9"
+              />
+              <FieldError id={ids.emailError} message={fieldErrors.email} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={ids.password}>Password</Label>
+              <PasswordInput
+                inputRef={passwordInput}
+                id={ids.password}
+                value={password}
+                onChange={(value) => {
+                  setPassword(value)
+                  setFieldErrors({ ...fieldErrors, password: undefined })
+                }}
+                autoComplete={isSignUp ? "new-password" : "current-password"}
+                invalid={Boolean(fieldErrors.password)}
+                describedBy={describedBy(
+                  fieldErrors.password && ids.passwordError,
+                  isSignUp && ids.hint,
+                )}
+              />
+              <FieldError id={ids.passwordError} message={fieldErrors.password} />
+              {isSignUp && (
+                <p id={ids.hint} className="text-xs text-muted-foreground">
+                  {PASSWORD_MIN_LENGTH} to {PASSWORD_MAX_LENGTH} characters.
+                </p>
+              )}
+            </div>
+            <Button type="submit" size="lg" disabled={pending} className="w-full">
+              {pending && <Loader2Icon aria-hidden className="animate-spin" />}
+              {submitLabel(isSignUp, pending)}
+            </Button>
+          </form>
+        </CardContent>
+        <CardFooter className="justify-center text-muted-foreground">
+          {isSignUp ? "Already have an account?" : "New here?"}
+          <Button variant="link" className="px-1.5" onClick={switchMode}>
             {isSignUp ? "Sign in" : "Create an account"}
-          </button>
-        </p>
-      </div>
+          </Button>
+        </CardFooter>
+      </Card>
     </main>
   )
 }
 
-const inputClass =
-  "block w-full rounded-md border border-input px-3 py-2 text-sm focus:border-ring focus:outline-2 focus:outline-ring/50"
-
 /** Mirrors the API's rules so most mistakes are caught before a request. */
-function validate(mode: Mode, email: string, password: string): string | undefined {
-  if (!/^[^\s@]+@[^\s@]+$/.test(email.trim())) return "Enter a valid email address."
-  if (!password) return "Enter your password."
-  if (mode === "sign-up" && password.length < PASSWORD_MIN_LENGTH) {
-    return `Use at least ${PASSWORD_MIN_LENGTH} characters for your password.`
+function validate(mode: Mode, email: string, password: string): FieldErrors {
+  const errors: FieldErrors = {}
+  if (!/^[^\s@]+@[^\s@]+$/.test(email.trim())) errors.email = "Enter a valid email address."
+  if (!password) errors.password = "Enter your password."
+  else if (mode === "sign-up" && password.length < PASSWORD_MIN_LENGTH) {
+    errors.password = `Use at least ${PASSWORD_MIN_LENGTH} characters for your password.`
+  } else if (mode === "sign-up" && password.length > PASSWORD_MAX_LENGTH) {
+    errors.password = `Use at most ${PASSWORD_MAX_LENGTH} characters for your password.`
   }
-  if (mode === "sign-up" && password.length > PASSWORD_MAX_LENGTH) {
-    return `Use at most ${PASSWORD_MAX_LENGTH} characters for your password.`
-  }
-  return undefined
+  return errors
+}
+
+function describedBy(...ids: (string | false | undefined)[]): string | undefined {
+  return ids.filter(Boolean).join(" ") || undefined
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null
+  return (
+    <p id={id} className="text-sm text-destructive">
+      {message}
+    </p>
+  )
+}
+
+type PasswordInputProps = {
+  inputRef: RefObject<HTMLInputElement | null>
+  id: string
+  value: string
+  onChange: (value: string) => void
+  autoComplete: string
+  invalid: boolean
+  describedBy?: string
+}
+
+/** A password field with a button that shows or hides what was typed. */
+function PasswordInput({ inputRef, invalid, describedBy, onChange, ...input }: PasswordInputProps) {
+  const [visible, setVisible] = useState(false)
+  const Icon = visible ? EyeOffIcon : EyeIcon
+  return (
+    <div className="relative">
+      <Input
+        {...input}
+        ref={inputRef}
+        type={visible ? "text" : "password"}
+        required
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
+        className="h-9 pr-10"
+      />
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={visible ? "Hide password" : "Show password"}
+        onClick={() => setVisible(!visible)}
+        className="absolute top-1 right-1 text-muted-foreground"
+      >
+        <Icon aria-hidden />
+      </Button>
+    </div>
+  )
+}
+
+function submitLabel(isSignUp: boolean, pending: boolean): string {
+  if (isSignUp) return pending ? "Creating account…" : "Create account"
+  return pending ? "Signing in…" : "Sign in"
 }
 
 /** `RequireSession` stores the original location in navigation state. */
