@@ -6,7 +6,7 @@ import { createDb } from "../../db/client"
 import { createMemoryRateLimiter } from "../../rate-limit/adapters/memory"
 import type { FileStorage } from "../../storage/file-storage"
 import { createMemoryStorage } from "../../storage/adapters/memory"
-import { gifs } from "./schema"
+import { gifs } from "../../db/gifs-schema"
 
 const app = createTestApp()
 
