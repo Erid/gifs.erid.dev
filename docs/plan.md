@@ -2,6 +2,8 @@
 
 [README](../README.md) · [Architecture and API](architecture.md)
 
+**Status: complete.** Every phase below has passed its exit check, and the [demo video](demo/demo.mp4) is linked from the README. Later changes are tweaks to existing features, not new phases.
+
 Work down the unchecked phases. Mark a phase complete after its exit check passes. Record a blocker or change of approach next to the affected item.
 
 The brief estimates 20 hours. The budgets below are planning targets. Confirm the original email and interview timestamps before allocating time. Use the **earlier** of receipt plus seven days and the interview minus 12 hours as the deadline for getting every deliverable into the private GitLab repository. Reserve the final two hours for verification, recording and submission.
@@ -56,10 +58,11 @@ The brief estimates 20 hours. The budgets below are planning targets. Confirm th
 
 Do this phase last, after whichever optional phases are kept, so the video and README show the final app.
 
-- [ ] Replace planning text in the README with verified setup, URLs, shutdown, troubleshooting, test commands and a short source tour. Include sample file provenance. Recheck links after editing headings.
-- [ ] Record a short client-facing walkthrough using a built-in recorder. Show sign-in, a mixed drop, search and edits, an anonymous link and revocation. Keep credentials and personal information out of the recording. Save a compact video under `docs/demo/` and link it from the README.
-- [ ] Review the diff for credentials, local configuration and generated clutter. Commit and push code, documentation and video to the assigned private GitLab repository before the cutoff. Confirm the submitted revision and playable video are accessible from the remote.
-- [ ] **Exit check** — A reviewer can clone the submitted revision, follow the README and play the recording.
+- [x] Replace planning text in the README with verified setup, URLs, shutdown, troubleshooting, test commands and a short source tour. Include sample file provenance. Recheck links after editing headings.
+- [x] Record a short client-facing walkthrough using a built-in recorder. Show sign-in, a mixed drop, search and edits, an anonymous link and revocation. Keep credentials and personal information out of the recording. Save a compact video under `docs/demo/` and link it from the README.
+  - Saved as `docs/demo/demo.mp4` (1080p H.264, about 24 MB, converted with ffmpeg from the original recording) and embedded at the top of the README, with a direct link for when GitLab doesn't play it inline. The screen recorder left some visual artifacts; the README says so.
+- [x] Review the diff for credentials, local configuration and generated clutter. Commit and push code, documentation and video to the assigned private GitLab repository before the cutoff. Confirm the submitted revision and playable video are accessible from the remote.
+- [x] **Exit check** — A reviewer can clone the submitted revision, follow the README and play the recording.
 
 ### 6. UI and UX (optional, beyond the brief) · 6 hours
 

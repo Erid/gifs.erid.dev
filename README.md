@@ -4,7 +4,15 @@ A private GIF library with opt-in public links. Sign in with email and password,
 
 **Live at https://gifs.erid.dev** (API at https://api.gifs.erid.dev).
 
-**Status — phase 7.** Accounts with usernames, email confirmation, password reset by email and a settings page (username, password, signed-in devices, account deletion); private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally, with account email caught by a local Mailpit inbox. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed with one command. The [delivery plan](docs/plan.md) lists what comes next.
+**Status — complete.** Every phase in the [delivery plan](docs/plan.md) has passed its exit check. Accounts with usernames, email confirmation, password reset by email and a settings page (username, password, signed-in devices, account deletion); private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally, with account email caught by a local Mailpit inbox. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed with one command.
+
+## Demo video
+
+A recorded tour of the finished app: [docs/demo/demo.mp4](docs/demo/demo.mp4) (about 3 minutes). GitLab plays it inline below; if it doesn't play, download it from that link.
+
+![GIF Share demo](docs/demo/demo.mp4)
+
+The recording has some visual artifacts caused by the screen recorder, not by the app. To try the app yourself, use the [live site](https://gifs.erid.dev) and the [five-minute walkthrough](#five-minute-walkthrough) below.
 
 ## Run it locally
 
@@ -107,16 +115,25 @@ Both apps run on Cloudflare Workers: the web app as static assets plus a small W
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Architecture](docs/architecture.md)     | Stack, authentication and authorization, and one file's path from the drop zone to storage and a revocable link.                            |
 | [Infrastructure](docs/infrastructure.md) | Production topology, why Hyperdrive, where secrets live, and what is tied to Cloudflare.                                                    |
-| [Delivery plan](docs/plan.md)            | The next phase, commands and acceptance checks.                                                                                             |
+| [Delivery plan](docs/plan.md)            | The phases as delivered, with their commands, acceptance checks and findings.                                                               |
 | [Contributor rules](AGENTS.md)           | How to change the code and verify it. Codex and Antigravity read this file directly. Claude Code imports it through [CLAUDE.md](CLAUDE.md). |
 
 ## Five-minute walkthrough
 
-1. Register locally, sign out and sign back in. Drag files over the main area and check the drop indicator. Drop two GIFs and a text file together. Watch each upload finish independently. Clear the finished rows and confirm the GIFs remain in the library.
+Run these steps on the [live app](https://gifs.erid.dev) or locally at http://localhost:5173.
+
+1. Register, sign out and sign back in. Drag files over the main area and check the drop indicator. Drop two GIFs and a text file together. Watch each upload finish independently. Clear the finished rows and confirm the GIFs remain in the library.
 2. Click one GIF, rename it and add a unique tag. Use the search bar above the list to find part of its name, then part of the tag. Remove the tag and check the result disappears. Clear the search.
 3. Create a link and open it in a private window. Rename the GIF and change its tags. Reload the same link and check that the page shows the new name.
 4. Register a second account in a separate browser session. Its library starts empty. The public link still works.
-5. Open http://localhost:8025 and follow the "Confirm your GIF Share email" link: the library confirms it and the banner goes. Sign out, choose "Forgot password?", and set a new password from the emailed link. In Settings, change the username and see the header follow.
+5. In Settings, change the username and see the header follow.
 6. Switch to the dark theme from the account menu and reload. Delete the original GIF as its owner, then press Undo in the toast: it comes back. Delete it again and wait for the toast to close. Reload the shared URL: it shows a "This link doesn’t work anymore" page with HTTP 404.
 
 Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps, and also deletes an account from Settings and checks its links stop working.
+
+### Account email (optional)
+
+Email confirmation and password reset are extras beyond the brief, unconfirmed accounts work normally. On the live app the mail arrives in your real inbox. Locally it goes to Mailpit:
+
+1. Open http://localhost:8025 and follow the "Confirm your GIF Share email" link. The library confirms it and the banner goes.
+2. Sign out, choose "Forgot password?", and set a new password from the emailed link.
