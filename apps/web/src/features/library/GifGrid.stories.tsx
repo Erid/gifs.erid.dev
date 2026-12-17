@@ -48,3 +48,16 @@ export const NoMatches: Story = { args: { gifs: [], search: "zebra" } }
 
 /** Results for a new search are loading; the previous ones stay, dimmed. */
 export const Updating: Story = { args: { search: "s", isUpdating: true } }
+
+/** A large library, to check that off-screen cards skip rendering without the rows jumping. */
+export const LargeLibrary: Story = {
+  args: {
+    gifs: Array.from({ length: 100 }, (_, round) =>
+      sampleGifs.map((gif) => ({
+        ...gif,
+        id: `${gif.id}-${round}`,
+        name: `${gif.name} ${round + 1}`,
+      })),
+    ).flat(),
+  },
+}

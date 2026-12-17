@@ -36,7 +36,7 @@ export function GifCard({ gif, onCopyLink, onDelete }: GifCardProps) {
   }, [returningHere])
 
   return (
-    <li className="group relative min-w-0" style={rowSizing(aspectRatio(gif))}>
+    <li className={cardClass} style={rowSizing(aspectRatio(gif))}>
       <Link
         ref={link}
         to={editor}
@@ -112,6 +112,15 @@ export function GifCard({ gif, onCopyLink, onDelete }: GifCardProps) {
     </li>
   )
 }
+
+/**
+ * The browser skips layout and paint for cards off screen, so a large library scrolls smoothly
+ * without virtualizing the justified rows. Until a card first renders, it reserves a row's height
+ * plus the text lines. After that, `auto` remembers its real height. The clip margin keeps the
+ * hover shadow and focus ring visible, because `content-visibility` clips painting to the card.
+ */
+const cardClass =
+  "group relative min-w-0 [content-visibility:auto] [contain-intrinsic-block-size:auto_calc(var(--row-height)+3.5rem)] [overflow-clip-margin:0.5rem]"
 
 /**
  * Width over height, kept within 1:2 and 5:2 so a panorama or a sliver can't take over a row.
