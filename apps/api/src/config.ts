@@ -3,9 +3,9 @@ import { z } from "zod"
 export type Config = {
   databaseUrl: string
   authSecret: string
-  /** Browser origin allowed to call the API with cookies. */
+  /** The web app: the browser origin allowed to call the API with cookies, and share links. */
   webOrigin: string
-  /** Public base URL of this API, used for auth callbacks and share links. */
+  /** Public base URL of this API, used for auth callbacks and shared images. */
   publicOrigin: string
   /** Sender of account emails, such as `GIF Share <no-reply@mail.example.com>`. */
   mailFrom: string

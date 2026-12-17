@@ -11,8 +11,9 @@ import { VerifyEmailBanner } from "./features/auth/VerifyEmailBanner"
 import { GifEditor } from "./features/editor/GifEditor"
 import { LibraryPage } from "./features/library/LibraryPage"
 import { SettingsPage } from "./features/settings/SettingsPage"
+import { SharePage } from "./features/share/SharePage"
 
-/** Every screen in the app. Public share links are served by the API, not here. */
+/** Every screen in the app, including the public share page. */
 export function AppRoutes() {
   return (
     <>
@@ -29,6 +30,8 @@ export function AppRoutes() {
         {/* Open whether or not someone is signed in: the email links can arrive on any device. */}
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        {/* Public: whoever holds the link sees the GIF, signed in or not. */}
+        <Route path="/s/:token" element={<SharePage />} />
         <Route element={<RequireSession />}>
           <Route path="/" element={<LibraryPage />}>
             <Route path="gifs/:id" element={<GifEditor />} />

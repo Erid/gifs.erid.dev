@@ -1,7 +1,7 @@
 import { ChevronDownIcon, CircleUserIcon, LogOutIcon, SettingsIcon } from "lucide-react"
 import type { ReactNode } from "react"
-import { Link, useNavigate } from "react-router"
-import { LogoMark } from "@/components/LogoMark"
+import { useNavigate } from "react-router"
+import { BrandLink } from "@/components/BrandLink"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -27,13 +27,7 @@ export function AppHeader({ name, onSignOut, children }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
-        <Link
-          to="/"
-          className="flex items-center gap-2 rounded-md font-heading text-lg font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <LogoMark />
-          GIF Share
-        </Link>
+        <BrandLink />
         {children && (
           <div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto sm:flex-1">
             {children}

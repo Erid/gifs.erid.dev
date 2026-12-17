@@ -1,10 +1,26 @@
-// Production hosting for the SPA at https://gifs.erid.dev, deployed by `pnpm release`.
-// Assets only, no Worker script: Cloudflare serves dist/ and answers unknown paths with
-// index.html so client-side routes such as /gifs/:id survive a refresh.
+// The web app on Cloudflare Workers: the SPA as static assets, and a small Worker
+// (worker/index.ts) that server-renders share pages. `@cloudflare/vite-plugin` runs it inside
+// `vite dev` and builds it with `vite build`; `pnpm release` deploys the production environment.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "gif-share-web",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
-  "routes": [{ "pattern": "gifs.erid.dev", "custom_domain": true }],
+  "assets": {
+    "binding": "ASSETS",
+    // Unknown paths get index.html, so client-side routes such as /gifs/:id survive a refresh.
+    "not_found_handling": "single-page-application",
+    // Share pages go to the Worker first; everything else is a plain asset.
+    "run_worker_first": ["/s/*"],
+  },
+
+  // Production at https://gifs.erid.dev. Built with CLOUDFLARE_ENV=production (`build:production`).
+  "env": {
+    "production": {
+      "name": "gif-share-web",
+      "routes": [{ "pattern": "gifs.erid.dev", "custom_domain": true }],
+      // The API Worker, reached without leaving Cloudflare. Locally the Worker uses plain fetch.
+      "services": [{ "binding": "API", "service": "gif-share-api" }],
+    },
+  },
 }

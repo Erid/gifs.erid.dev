@@ -20,7 +20,7 @@ main() {
   step "Migrating the production database" env DATABASE_URL="$database_url" pnpm db:migrate
   # `run` is required: a bare `pnpm deploy` is pnpm's own command, not the package script.
   step "Deploying the API" pnpm --filter api run deploy
-  step "Building the web app" pnpm --filter web build
+  step "Building the web app" pnpm --filter web build:production
   step "Deploying the web app" pnpm --filter web run deploy
   step "Checking the API" curl_quietly "$API_URL/health"
   step "Checking the web app" check_web_app
@@ -56,6 +56,9 @@ curl_quietly() {
 
 check_web_app() {
   curl_quietly "$WEB_URL/" | grep -q '<div id="root">' || fail "$WEB_URL/ did not return the app."
+  # A made-up token: the web Worker must reach the API through its binding to answer 404.
+  status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$WEB_URL/s/$(printf 'A%.0s' $(seq 43))")
+  [ "$status" = 404 ] || fail "$WEB_URL/s/<token> answered $status instead of the dead-link page's 404."
 }
 
 main "$@"

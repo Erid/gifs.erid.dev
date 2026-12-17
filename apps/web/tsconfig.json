@@ -8,5 +8,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "test", ".storybook", "vite.config.ts"]
+  "include": ["src", "worker", "test", ".storybook", "vite.config.ts"]
 }

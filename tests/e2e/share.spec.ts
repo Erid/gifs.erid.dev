@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { cards, chooseFiles, sample, signUp } from "./support"
+import { cards, chooseFiles, sample, signUp, WEB_URL } from "./support"
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] })
 
@@ -108,12 +108,16 @@ async function copyLink(page: Page, button: string, openEditor = true): Promise<
   await page.getByRole("button", { name: button }).click()
   await expect(page.getByText("Link copied.")).toBeVisible()
   const url = await page.evaluate(() => navigator.clipboard.readText())
-  expect(url).toMatch(/^http:\/\/localhost:8788\/s\/[A-Za-z0-9_-]{43}$/)
+  expect(url).toMatch(new RegExp(`^${WEB_URL}/s/[A-Za-z0-9_-]{43}$`))
   if (openEditor) await page.keyboard.press("Escape")
   return url
 }
 
-/** Opens the share page as an anonymous visitor: name, tags, home link, the image and its bytes. */
+/**
+ * Opens the share page as an anonymous visitor. The server's HTML already shows the GIF and gives
+ * link previews its image; the browser then takes the page over without errors (no hydration
+ * mismatch, nothing blocked by the CSP). Checks the image's bytes and the download.
+ */
 async function expectShared(
   visitor: Page,
   url: string,
@@ -121,21 +125,44 @@ async function expectShared(
   tags: string[],
   bytes: Buffer,
 ) {
+  const html = await (await visitor.request.get(url)).text()
+  expect(html).toContain(`>${name}</h1>`)
+  expect(html).toMatch(/<meta property="og:image" content="http:\/\/localhost:8788\/s\/[^"]+" \/>/)
+
+  const errors: string[] = []
+  visitor.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text())
+  })
+  visitor.on("pageerror", (error) => errors.push(error.message))
   expect((await visitor.goto(url))?.status()).toBe(200)
   await expect(visitor.getByRole("heading", { name })).toBeVisible()
   await expect(visitor.getByRole("list", { name: "Tags" }).getByRole("listitem")).toHaveText(tags)
-  await expect(visitor.getByRole("link", { name: "GIF Share" })).toHaveAttribute(
-    "href",
-    /^http:\/\/localhost:\d+\/?$/,
-  )
-  // Loaded under the page's strict CSP.
+  await expect(visitor.getByRole("link", { name: "GIF Share" })).toHaveAttribute("href", "/")
   const image = visitor.getByRole("img", { name })
   await expect
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0)
+  // React marks the element it has taken over with a `__reactContainer$…` key.
+  await expect
+    .poll(() =>
+      visitor.evaluate(() =>
+        Object.keys(document.getElementById("root") ?? {}).some((key) =>
+          key.startsWith("__reactContainer"),
+        ),
+      ),
+    )
+    .toBe(true)
+  expect(errors).toEqual([])
+  visitor.removeAllListeners("console")
+  visitor.removeAllListeners("pageerror")
 
-  const response = await visitor.request.get(`${url}/image.gif`)
+  const imageUrl = (await image.getAttribute("src")) ?? ""
+  const response = await visitor.request.get(imageUrl)
   expect(response.headers()["content-type"]).toBe("image/gif")
   expect(response.headers()["cache-control"]).toBe("no-store")
   expect(await response.body()).toEqual(bytes)
+
+  const downloadUrl = await visitor.getByRole("link", { name: "Download" }).getAttribute("href")
+  const download = await visitor.request.get(downloadUrl ?? "")
+  expect(download.headers()["content-disposition"]).toContain(`filename="${name}.gif"`)
 }

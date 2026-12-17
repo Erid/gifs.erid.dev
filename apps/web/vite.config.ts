@@ -1,3 +1,4 @@
+import { cloudflare } from "@cloudflare/vite-plugin"
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -6,7 +7,15 @@ import { defineConfig } from "vitest/config"
 import { fixtureApi } from "./.storybook/fixture-api"
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // The share-page Worker (worker/index.ts) runs inside `vite dev` and is built by `vite build`.
+    // Not in tests: Vitest and Storybook render components without it.
+    // No debugger port: `wrangler dev` for the API takes one too, and both starting together in
+    // `pnpm dev` could race for it.
+    !process.env.VITEST && cloudflare({ inspectorPort: false }),
+  ],
   // `@/` points at src, matching `paths` in tsconfig.json. shadcn/ui components import through it.
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
   test: {

@@ -3,6 +3,8 @@ import { join } from "node:path"
 import { expect, type Page } from "@playwright/test"
 
 export const API_URL = "http://localhost:8788"
+/** The web app, `baseURL` in playwright.config.ts. Share links point here. */
+export const WEB_URL = "http://localhost:5174"
 
 /** A sample file from tests/fixtures, ready for `setInputFiles` or `dropFiles`. */
 export type SampleFile = { name: string; mimeType: string; buffer: Buffer }

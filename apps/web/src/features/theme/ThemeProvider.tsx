@@ -63,7 +63,10 @@ function readSavedTheme(): Theme {
 /** Follows the operating system's dark-mode setting as it changes. */
 function usePrefersDark(): boolean {
   const query = "(prefers-color-scheme: dark)"
-  const [prefersDark, setPrefersDark] = useState(() => matchMedia(query).matches)
+  // No `matchMedia` on the server: the inline script in index.html has set the class already.
+  const [prefersDark, setPrefersDark] = useState(
+    () => typeof matchMedia === "function" && matchMedia(query).matches,
+  )
   useEffect(() => {
     const media = matchMedia(query)
     const onChange = () => setPrefersDark(media.matches)

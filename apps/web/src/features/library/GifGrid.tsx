@@ -1,7 +1,7 @@
 import { ImagePlusIcon, SearchXIcon, TriangleAlertIcon, UploadIcon } from "lucide-react"
-import type { ReactNode } from "react"
 import { describeError } from "../../api/describe-error"
 import type { GifItem } from "../../api/gifs"
+import { StateMessage } from "@/components/StateMessage"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -114,46 +114,4 @@ const SKELETON_RATIOS = [1, 1.5, 0.75, 1.33, 1, 1.78, 0.8, 1.2]
 /** Takes the spare width in the last row, so its few cards keep their size instead of stretching. */
 function RowFiller() {
   return <li aria-hidden className="grow-[10] basis-0" />
-}
-
-type StateMessageProps = {
-  icon: ReactNode
-  title: string
-  description: string
-  action: ReactNode
-  /** Names the region; alerts are announced instead. */
-  label?: string
-  role?: "alert"
-  tone?: "default" | "destructive"
-  /** A dashed outline invites dropping files. */
-  dashed?: boolean
-}
-
-function StateMessage(props: StateMessageProps) {
-  const { icon, title, description, action, label, role, tone = "default", dashed } = props
-  const Heading = role === "alert" ? "p" : "h2"
-  return (
-    <section
-      aria-label={label}
-      role={role}
-      className={cn(
-        "flex flex-col items-center rounded-2xl border bg-card px-6 py-16 text-center",
-        dashed && "border-2 border-dashed",
-        tone === "destructive" && "border-destructive/30 bg-destructive/5",
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "mb-4 flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground [&_svg]:size-6",
-          tone === "destructive" && "bg-destructive/10 text-destructive",
-        )}
-      >
-        {icon}
-      </span>
-      <Heading className="text-lg font-semibold">{title}</Heading>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
-      <div className="mt-5">{action}</div>
-    </section>
-  )
 }

@@ -5,8 +5,7 @@ import { AppError, errorSchema, validationHook } from "../../http/errors"
 import { rateLimit } from "../../http/rate-limit"
 import { createGifRepository } from "../gifs/repository"
 import { serveGif } from "../gifs/serve-gif"
-import { isShareToken, shareImageUrl, shareUrl } from "../gifs/share-token"
-import { deadLinkPage, SHARE_PAGE_HEADERS, sharePage } from "./share-page"
+import { isShareToken, shareDownloadUrl, shareImageUrl } from "../gifs/share-token"
 
 const tokenParams = z.object({
   token: z.string().openapi({ param: { name: "token", in: "path" } }),
@@ -15,26 +14,42 @@ const perClientAddress = rateLimit(
   "publicLinks",
   (c) => c.req.header("cf-connecting-ip") ?? "unknown",
 )
-const htmlPage = (description: string) => ({
-  description,
-  content: { "text/html": { schema: z.string() } },
-})
+const deadLink = {
+  description: "Unknown, revoked or deleted link",
+  content: { "application/json": { schema: errorSchema } },
+}
 const tooManyRequests = {
   description: "Too many requests; see Retry-After",
   content: { "application/json": { schema: errorSchema } },
 }
 
-const sharePageRoute = createRoute({
+const sharedGifSchema = z
+  .object({
+    name: z.string(),
+    tags: z.array(z.string()),
+    width: z.number().int().nullable(),
+    height: z.number().int().nullable(),
+    /** Absolute, as link previews need it. */
+    imageUrl: z.url(),
+    /** The image again, sent as a file named after the GIF. */
+    downloadUrl: z.url(),
+  })
+  .openapi("SharedGif")
+
+const sharedGifRoute = createRoute({
   method: "get",
-  path: "/s/{token}",
-  summary: "Open a share link",
+  path: "/shares/{token}",
+  summary: "Read a shared GIF",
   description:
-    "Anonymous. An HTML page showing the GIF, with Open Graph tags for link previews. No script.",
+    "Anonymous. What the web app's share page shows: the name, tags, size and the image URL.",
   middleware: [perClientAddress],
   request: { params: tokenParams },
   responses: {
-    200: htmlPage("The share page"),
-    404: htmlPage("Unknown, revoked or deleted link"),
+    200: {
+      description: "The shared GIF",
+      content: { "application/json": { schema: sharedGifSchema } },
+    },
+    404: deadLink,
     429: tooManyRequests,
   },
 })
@@ -43,55 +58,66 @@ const sharedImageRoute = createRoute({
   method: "get",
   path: "/s/{token}/image.gif",
   summary: "Get a shared GIF's bytes",
-  description: "Anonymous. Works while the GIF exists and is shared; otherwise 404.",
+  description:
+    "Anonymous. Works while the GIF exists and is shared; otherwise 404. With `?download`, sent as an attachment named after the GIF.",
   middleware: [perClientAddress],
-  request: { params: tokenParams },
+  request: {
+    params: tokenParams,
+    query: z.object({
+      download: z
+        .string()
+        .optional()
+        .openapi({ description: "Present (any value) to download instead of display" }),
+    }),
+  },
   responses: {
     200: {
       description: "The GIF bytes",
       content: { "image/gif": { schema: z.string().openapi({ format: "binary" }) } },
     },
-    404: {
-      description: "Unknown, revoked or deleted link",
-      content: { "application/json": { schema: errorSchema } },
-    },
+    404: deadLink,
     429: tooManyRequests,
   },
 })
 
 /**
- * Public share links. Each request resolves the token against live metadata, so edits keep the
- * link working and deletion or "stop sharing" breaks it at once. Never log the token.
+ * Public share links. The web app renders the share page from `GET /shares/{token}`; this API
+ * serves the image. Each request resolves the token against live metadata, so edits keep the link
+ * working and deletion or "stop sharing" breaks it at once. Never log the token.
  */
 export const shareRoutes = new OpenAPIHono<AppEnv>({ defaultHook: validationHook })
-  .openapi(sharePageRoute, async (c) => {
+  .openapi(sharedGifRoute, async (c) => {
     const { token } = c.req.valid("param")
     const gif = await findShared(c, token)
-    const { publicOrigin, webOrigin } = c.var.config
-    if (!gif) return c.html(deadLinkPage(webOrigin), 404, SHARE_PAGE_HEADERS)
-
-    const page = sharePage(
+    if (!gif) throw linkNotFound()
+    c.header("Cache-Control", "no-store")
+    return c.json(
       {
         name: gif.name,
         tags: gif.tags,
         width: gif.width,
         height: gif.height,
-        pageUrl: shareUrl(publicOrigin, token),
-        imageUrl: shareImageUrl(publicOrigin, token),
+        imageUrl: shareImageUrl(c.var.config.publicOrigin, token),
+        downloadUrl: shareDownloadUrl(c.var.config.publicOrigin, token),
       },
-      webOrigin,
+      200,
     )
-    return c.html(page, 200, SHARE_PAGE_HEADERS)
   })
   .openapi(sharedImageRoute, async (c) => {
     const { token } = c.req.valid("param")
+    const { download } = c.req.valid("query")
     const gif = await findShared(c, token)
-    const response = gif && (await serveGif(c, gif.storageKey, "no-store"))
-    if (!response) throw new AppError(404, "NOT_FOUND", "This link doesn't work anymore.")
+    const downloadAs = download === undefined ? undefined : gif?.name
+    const response = gif && (await serveGif(c, gif.storageKey, "no-store", downloadAs))
+    if (!response) throw linkNotFound()
     return response
   })
 
 /** The shared GIF behind `token`, or null. Malformed tokens never reach the database. */
 function findShared(c: Context<AppEnv>, token: string) {
   return isShareToken(token) ? createGifRepository(c.var.db).findByShareToken(token) : null
+}
+
+function linkNotFound() {
+  return new AppError(404, "NOT_FOUND", "This link doesn't work anymore.")
 }

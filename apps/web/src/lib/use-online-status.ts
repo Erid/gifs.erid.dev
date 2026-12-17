@@ -2,7 +2,12 @@ import { useSyncExternalStore } from "react"
 
 /** Whether the browser thinks it is online. It can't see a dead server, only a missing network. */
 export function useOnlineStatus(): boolean {
-  return useSyncExternalStore(subscribe, () => navigator.onLine)
+  // Server renders assume online; the browser corrects it straight after hydrating.
+  return useSyncExternalStore(
+    subscribe,
+    () => navigator.onLine,
+    () => true,
+  )
 }
 
 function subscribe(onChange: () => void) {

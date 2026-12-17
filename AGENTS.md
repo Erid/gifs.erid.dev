@@ -13,7 +13,7 @@ Prefer function declarations for helpers called before their definition. Keep de
 - Use strict TypeScript and pnpm workspaces. Keep related UI, API and test files close to the feature. Prefer named functions, explicit inputs and small modules.
 - Follow the path from the user action to the route and data access. Introduce a shared package only when callers actually share behavior.
 - Define HTTP contracts with `@hono/zod-openapi` route schemas. The web app calls the API through the typed `hc` client. Database types come from the Drizzle schema in `apps/api/src/db/schema.ts`; after changing the schema, run `pnpm db:generate --name <short_description>` to create a migration in `apps/api/drizzle/`, then `pnpm db:migrate` to apply it. Commit the schema change and the migration together. Never edit an applied migration.
-- Keep Cloudflare-specific code in `apps/api/src/worker.ts` and adapter files. Feature code depends on interfaces such as `FileStorage`, passed in through `createApp(deps)`.
+- Keep Cloudflare-specific code in `apps/api/src/worker.ts`, `apps/web/worker/index.ts` and adapter files. Feature code depends on interfaces such as `FileStorage`, passed in through `createApp(deps)`.
 - Create database clients and the auth instance per request. Never share them across Worker requests.
 - Call tools (wrangler, drizzle-kit, the Better Auth CLI, Docker Compose) only through package scripts.
 - Authenticate private requests and enforce ownership in every data operation through the feature repository. Keep objects private. Never log bearer tokens, cookies, share URLs or secret keys. Validate bytes and size on the server.

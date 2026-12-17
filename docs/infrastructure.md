@@ -7,8 +7,10 @@ What runs in production, why each piece is there, and what would change if we mo
 ## Production at a glance
 
 ```text
-Browser ──► gifs.erid.dev        Worker with static assets only (the SPA)
-   │
+Browser ──► gifs.erid.dev        Worker with static assets (the SPA); renders /s/* share pages
+   │             │
+   │             └─ service binding API ─┐
+   │                                     ▼
    └──────► api.gifs.erid.dev    Worker running the Hono API
                  │  ├─ R2 bucket gif-share-gifs           private GIF bytes
                  │  ├─ rate-limit bindings                uploads, public links
@@ -21,6 +23,7 @@ Cost: Workers Paid ($5/month) covers both Workers, Hyperdrive and the rate limit
 ## Why each piece
 
 - **Two Workers on subdomains of one domain.** The SPA and the API both use paths such as `/gifs/:id`, so they live on separate hosts rather than one. Both are under `erid.dev`, so the browser treats them as same-site: the session cookie is first-party and plain `<img>` tags can load private GIFs with it. The API's CORS and origin checks allow exactly `https://gifs.erid.dev`.
+- **A web Worker for share pages.** Share links point at `gifs.erid.dev/s/<token>`, rendered on the server with the app's own components so link previews and the first paint need no script. Every other path is a static file, served without running the Worker (`run_worker_first: ["/s/*"]`). The Worker reads the GIF from the API through a **service binding**: Workers on one zone can't call each other with `fetch`, and the binding stays inside Cloudflare. It forwards the visitor's `cf-connecting-ip`, which visitors can't set themselves, so the API's rate limit still counts per visitor. Calls through a service binding aren't billed as extra requests.
 - **Workers Paid.** Better Auth hashes passwords with scrypt, which needs more CPU time per request than the free plan allows.
 - **Neon.** Managed Postgres with a free tier and a plain connection string, so the app uses the same `pg` driver and Drizzle migrations as locally.
 - **Hyperdrive.** A Worker can't keep database connections open between requests, so without Hyperdrive every request would open a new TCP and TLS connection to Neon. That costs several round trips before the first query runs. Hyperdrive keeps a pool of open connections near Neon, and the Worker connects to it quickly. Query caching is **disabled**. Otherwise, repeated reads could be answered from a cache for up to a minute: a deleted GIF's link would keep working, and a revoked session would still be accepted.
@@ -48,6 +51,7 @@ The application doesn't know where it runs. Runtime-specific code is limited to 
 | Concern            | Cloudflare-specific file                                   | App code depends on             |
 | ------------------ | ---------------------------------------------------------- | ------------------------------- |
 | Entry point, cron  | `apps/api/src/worker.ts`                                   | `createApp(deps)`               |
+| Share page server  | `apps/web/worker/index.ts`                                 | `renderSharePage(deps)`         |
 | Database URL       | `readConfig` in `worker.ts` (Hyperdrive or `DATABASE_URL`) | a connection string in `Config` |
 | File storage       | `apps/api/src/storage/r2-storage.ts`                       | `FileStorage`                   |
 | Rate limiting      | `apps/api/src/rate-limit/cloudflare-rate-limiter.ts`       | `RateLimiter`                   |
@@ -56,4 +60,4 @@ The application doesn't know where it runs. Runtime-specific code is limited to 
 
 **Switching the deploy tool (for example to SST):** add an `sst.config.ts` declaring the same two Workers, bucket, Hyperdrive config, rate limits, cron and domains. Then make `pnpm release` call `sst deploy` instead of the two `wrangler deploy` steps, and drop `env.production` from `apps/api/wrangler.jsonc`, keeping the top level for `wrangler dev`. Application code, migrations and tests don't change. We chose wrangler alone for now because it already describes every binding, and `wrangler dev` runs the same file locally. SST would describe them a second time and add its own state.
 
-**Leaving Cloudflare (for example Node on a container host):** write a Node entry point next to `worker.ts` that builds `createApp` with an S3 `FileStorage`, a Postgres or Redis `RateLimiter`, a scheduler that calls `sweepOrphanedObjects`, and a regular `DATABASE_URL` (Neon's pooled host works there). Routes, auth, the repository and the web app stay as they are; the web app needs only a new `VITE_API_URL`.
+**Leaving Cloudflare (for example Node on a container host):** write a Node entry point next to `worker.ts` that builds `createApp` with an S3 `FileStorage`, a Postgres or Redis `RateLimiter`, a scheduler that calls `sweepOrphanedObjects`, and a regular `DATABASE_URL` (Neon's pooled host works there). Routes, auth, the repository and the web app stay as they are. The web app needs a new `VITE_API_URL` and a small server for `/s/*` that calls `renderSharePage` with a plain `fetch` and the built `index.html`, serving every other path as a file.

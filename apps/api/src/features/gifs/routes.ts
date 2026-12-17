@@ -252,7 +252,7 @@ export const gifRoutes = new OpenAPIHono<AppEnv>({ defaultHook: validationHook }
     const repository = createGifRepository(c.var.db)
     const token = await repository.shareForOwner(c.var.user.id, id, createShareToken())
     if (!token) throw notFound()
-    return c.json({ url: shareUrl(c.var.config.publicOrigin, token) }, 200)
+    return c.json({ url: shareUrl(c.var.config.webOrigin, token) }, 200)
   })
   .openapi(unshareRoute, async (c) => {
     const { id } = c.req.valid("param")

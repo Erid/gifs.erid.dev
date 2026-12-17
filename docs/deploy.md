@@ -36,8 +36,8 @@ pnpm release
 1. runs `pnpm check`;
 2. applies pending migrations to Neon over the direct connection string;
 3. deploys the API (`wrangler deploy --env production`);
-4. builds the web app against `https://api.gifs.erid.dev` and deploys it;
-5. checks `https://api.gifs.erid.dev/health` and that `https://gifs.erid.dev/` returns the app.
+4. builds the web app against `https://api.gifs.erid.dev` (`build:production`, which adds the service binding to the API Worker) and deploys it. The API goes first, because the web Worker binds to it;
+5. checks `https://api.gifs.erid.dev/health`, that `https://gifs.erid.dev/` returns the app, and that a made-up share link returns the server-rendered dead-link page with a 404, which needs the web Worker and its binding to work.
 
 On the first release, Cloudflare issues each custom domain's certificate a few minutes after the deploy. The API host took about five minutes: until then, requests fail with a TLS handshake error, and the check keeps retrying for about six minutes.
 
@@ -45,7 +45,7 @@ Migrations run before the new API code goes live, and the API that is still runn
 
 ## Operate
 
-- **Logs.** `pnpm --dir apps/api exec wrangler tail --env production` streams API logs, including the hourly "Orphan sweep finished" line.
+- **Logs.** `pnpm --dir apps/api exec wrangler tail --env production` streams API logs, including the hourly "Orphan sweep finished" line. `pnpm --dir apps/web exec wrangler tail gif-share-web` streams the share-page Worker's.
 - **Roll back.** `pnpm --dir apps/api exec wrangler rollback --env production` (API) or `pnpm --dir apps/web exec wrangler rollback` (web) returns to the previous version. Migrations are not rolled back, which is why they stay additive.
 - **Grant the first admin.** Sign up on the site, then run `pnpm admin:grant --production you@example.com`. It reads Neon's connection string from `apps/api/.prod.vars` only. Admin endpoints (`/auth/admin/*`) are API-only; see `/auth/reference`.
 - **Rotate the Neon password.** Reset it in Neon, update `apps/api/.prod.vars`, then run the `hyperdrive update` command that `pnpm release:bootstrap` prints.

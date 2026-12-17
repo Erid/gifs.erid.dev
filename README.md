@@ -70,7 +70,8 @@ curl http://localhost:8787/gifs -H 'authorization: Bearer <token>'
 curl -X PATCH http://localhost:8787/gifs/<id> -H 'authorization: Bearer <token>' \
   -H 'content-type: application/json' -d '{"name":"Sunrise","tags":["sky"]}'
 curl -X POST http://localhost:8787/gifs/<id>/share-link -H 'authorization: Bearer <token>'
-curl -i <url from the previous response>   # anonymous
+curl -i <url from the previous response>   # anonymous: the web app's share page
+curl http://localhost:8787/shares/<token>   # anonymous: what that page shows, as JSON
 ```
 
 ### End-to-end tests
@@ -85,14 +86,14 @@ GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `ma
 
 ## Production
 
-| URL                                   | What it is                                 |
-| ------------------------------------- | ------------------------------------------ |
-| https://gifs.erid.dev                 | Web app                                    |
-| https://api.gifs.erid.dev/docs        | API reference                              |
-| https://api.gifs.erid.dev/health      | Readiness check (also checks the database) |
-| `https://api.gifs.erid.dev/s/<token>` | Public share pages                         |
+| URL                               | What it is                                 |
+| --------------------------------- | ------------------------------------------ |
+| https://gifs.erid.dev             | Web app                                    |
+| https://api.gifs.erid.dev/docs    | API reference                              |
+| https://api.gifs.erid.dev/health  | Readiness check (also checks the database) |
+| `https://gifs.erid.dev/s/<token>` | Public share pages                         |
 
-Both apps run on Cloudflare Workers: the web app as static assets, the API with R2, rate limiting, an hourly cron and Hyperdrive in front of Neon Postgres. Deploys run from a maintainer's machine with `pnpm release`; the repository and CI hold no production secrets. [Infrastructure](docs/infrastructure.md) explains each piece and what is tied to Cloudflare. [Deploy](docs/deploy.md) has the one-time setup, the release steps and operations.
+Both apps run on Cloudflare Workers: the web app as static assets plus a small Worker that server-renders share pages, the API with R2, rate limiting, an hourly cron and Hyperdrive in front of Neon Postgres. Deploys run from a maintainer's machine with `pnpm release`; the repository and CI hold no production secrets. [Infrastructure](docs/infrastructure.md) explains each piece and what is tied to Cloudflare. [Deploy](docs/deploy.md) has the one-time setup, the release steps and operations.
 
 ## Scope notes
 

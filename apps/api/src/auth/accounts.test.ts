@@ -159,12 +159,13 @@ describe("account deletion", () => {
       headers: { cookie },
     })
     const { url } = (await shared.json()) as { url: string }
-    expect((await request(app, url)).status).toBe(200)
+    const sharedGif = new URL(url).pathname.replace(/^\/s\//, "/shares/")
+    expect((await request(app, sharedGif)).status).toBe(200)
 
     const response = await deleteAccount(cookie, { password })
     expect(response.status).toBe(200)
 
-    expect((await request(app, url)).status).toBe(404)
+    expect((await request(app, sharedGif)).status).toBe(404)
     expect((await request(app, "/me", { headers: { cookie } })).status).toBe(401)
     expect((await signIn(email, password)).status).toBe(401)
   })

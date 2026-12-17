@@ -25,13 +25,14 @@ export function fixtureApi(): Plugin {
     }),
     configureServer(server) {
       server.middlewares.use(FIXTURE_API_PATH, (req, res) => {
-        void respond(req.method ?? "GET", new URL(req.url ?? "/", "http://stories"), res)
+        const origin = `http://${req.headers.host ?? "localhost"}${FIXTURE_API_PATH}`
+        void respond(req.method ?? "GET", new URL(req.url ?? "/", "http://stories"), origin, res)
       })
     },
   }
 }
 
-async function respond(method: string, url: URL, res: ServerResponse) {
+async function respond(method: string, url: URL, origin: string, res: ServerResponse) {
   if (method !== "GET") {
     // Better Auth's errors carry `message` at the top level; the API wraps it in `error`.
     const message = "Stories can’t change data."
@@ -48,6 +49,16 @@ async function respond(method: string, url: URL, res: ServerResponse) {
         gif.name.toLowerCase().includes(search) || gif.tags.some((tag) => tag.includes(search)),
     )
     return sendJson(res, 200, { items })
+  }
+
+  // Public links: a sample GIF's id stands in for its share token; any other token is dead.
+  if (url.pathname.startsWith("/shares/")) {
+    const id = decodeURIComponent(url.pathname.slice("/shares/".length))
+    const gif = sampleGifs.find((item) => item.id === id)
+    if (!gif) return sendError(res, 404, "NOT_FOUND", "This link doesn't work anymore.")
+    const { name, tags, width, height } = gif
+    const imageUrl = `${origin}/gifs/${encodeURIComponent(gif.id)}/content`
+    return sendJson(res, 200, { name, tags, width, height, imageUrl, downloadUrl: imageUrl })
   }
 
   const [, , id, content] = url.pathname.split("/")

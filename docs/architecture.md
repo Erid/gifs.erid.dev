@@ -70,7 +70,7 @@ The web app has three layers:
 | Server state | TanStack Query                                                                                                                   | In-memory cache, loading and error states, invalidation after mutations. |
 | URL state    | React Router, declarative mode                                                                                                   | Screen, search query, open GIF.                                          |
 
-- Query keys start with the user ID: `["user", userId, "gifs", "list", { search }]` for a search and `["user", userId, "gifs", "detail", id]` for the editor. Invalidating `["user", userId, "gifs"]` refreshes both. Sign-out also clears the cache, so data from one account never appears in another.
+- Query keys start with the user ID: `["user", userId, "gifs", "list", { search }]` for a search and `["user", userId, "gifs", "detail", id]` for the editor. Invalidating `["user", userId, "gifs"]` refreshes both. Sign-out also clears the cache, so data from one account never appears in another. The one public query, a shared GIF, is keyed `["shared", token]`: it is the same for everyone.
 - Search is debounced and keeps the previous results while loading. Responses for an older query are discarded by key.
 - Uploads, edits, sharing and deletion are mutations. Each successful upload refreshes the list, so files appear as they finish. Edits are optimistic: every cached list and the detail entry change at once and are restored if the server refuses. The editor dialog stays open until the server answers, so a failed edit keeps its input for correction.
 - Deletion has no confirmation; it can be undone for 6 seconds (`features/library/deferred-deletes.ts`). The GIF is hidden at once (filtered out of the grid, so refetches cannot bring it back) and the `DELETE` is sent when the window ends, before sign-out, or on `pagehide` with `keepalive`. If the request fails, the GIF reappears with an error toast.
@@ -84,8 +84,21 @@ The web app has three layers:
 | `/`                            | Library, with search in `?q=`  |
 | `/gifs/:id`                    | Editor dialog over the library |
 | `/settings`, `/reset-password` | Accounts phase                 |
+| `/s/:token`                    | Public share page, for anyone  |
 
-`RequireSession` redirects signed-out visitors to `/sign-in`. Public share links are served by the API, not the SPA. Static hosting needs an SPA fallback to `index.html`.
+`RequireSession` redirects signed-out visitors to `/sign-in`; the share page sits outside it. Static hosting needs an SPA fallback to `index.html`.
+
+### Server-rendered share page
+
+Share links point at the web app, so the page a visitor opens uses the same components as the rest of it. The web app is a Worker with static assets: every path is a plain file except `/s/*`, which reaches `apps/web/worker/index.ts` first (`run_worker_first`). That file only wires Cloudflare's bindings into `renderSharePage` (`features/share/render-share-page.tsx`), which runs anywhere:
+
+1. It reads `GET /shares/:token` through the typed client, forwarding the visitor's `cf-connecting-ip` so the API's per-address rate limit still applies. In production the request goes through a service binding (Workers on one zone can't reach each other with `fetch`); locally it is plain HTTP to `VITE_API_URL`.
+2. It renders the app's own provider tree (`src/app.tsx`) and routes with `StaticRouter` to a string, and fills the built `index.html`: the title and Open Graph tags (escaped) in the head, the markup in `#root`, and the query cache, dehydrated, in a `<script type="application/json" id="ssr-state">` with `<` escaped.
+3. `main.tsx` seeds the cache from that block and hydrates instead of rendering from scratch, so the browser shows the same page without fetching again.
+
+Dead links render the same page's "doesn't work anymore" state with a 404. If the API rate-limits (429) or fails, the Worker sends the plain app with that status, and the page fetches and explains the failure itself. The response sends `Content-Security-Policy` with scripts from `'self'` plus the inline theme script by hash, images from `'self'` and the API, `frame-ancestors 'none'`; and `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex`, `Cache-Control: no-store`.
+
+`@cloudflare/vite-plugin` runs the Worker inside `vite dev` and builds it with `vite build`; `build:production` selects the production environment, which adds the service binding and the custom domain. Vitest and Storybook leave the plugin out.
 
 Distinguish loading, empty library, no matches and request failure. The editor has name, removable tags, Save, Cancel, Create or copy link, and Delete with undo. Keep failed edits available for correction.
 
@@ -121,18 +134,19 @@ Storybook (`apps/web/.storybook/`) shows every screen and component with stories
 | `apps/api/src/mail/`       | `Mailer` interface and its Mailpit, Resend and memory adapters.         |
 | `apps/web/src/api/`        | Typed API client, error parsing and wording, query keys, upload helper. |
 | `apps/web/src/components/` | App shell (header, offline banner) and generated UI primitives (`ui/`). |
+| `apps/web/worker/`         | Cloudflare entry for the web app: server-renders share pages.           |
 | `apps/web/src/lib/`        | Small shared helpers: formatting, online status.                        |
 | `apps/web/.storybook/`     | Storybook config and the read-only fixture API for stories.             |
-| `apps/web/src/features/`   | Auth, library, upload queue, editor and settings, with their tests.     |
+| `apps/web/src/features/`   | Auth, library, upload queue, editor, settings and the share page.       |
 | `tests/e2e/`               | Playwright journeys and small fixtures.                                 |
 
 Use strict TypeScript in both workspaces. Map database rows to responses explicitly.
 
 ## HTTP contract
 
-GIF routes require authentication; the share route is anonymous. `GET /health` is public and returns 200 when the database answers, 503 otherwise. Ownership comes from the authenticated user. Return 401 for missing or invalid credentials and 404 for absent or foreign resources. Errors from our routes use `{"error":{"code":"INVALID_GIF","message":"Choose a valid GIF."}}` with a stable code and a safe message. Use 400 for invalid input, 429 for rate limits and 503 for temporary storage outages. Better Auth routes use Better Auth's own error format, documented at `/auth/reference`.
+GIF routes require authentication; share routes are anonymous. `GET /health` is public and returns 200 when the database answers, 503 otherwise. Ownership comes from the authenticated user. Return 401 for missing or invalid credentials and 404 for absent or foreign resources. Errors from our routes use `{"error":{"code":"INVALID_GIF","message":"Choose a valid GIF."}}` with a stable code and a safe message. Use 400 for invalid input, 429 for rate limits and 503 for temporary storage outages. Better Auth routes use Better Auth's own error format, documented at `/auth/reference`.
 
-A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer), `width` and `height` (pixels, `null` for GIFs uploaded before sizes were recorded) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Items also carry `isShared` (boolean); the link itself is never in an item. Upload and edit return the item directly. Sharing returns `{"url":"https://example.org/s/…"}`.
+A GIF item contains `id` (UUID), `name` (string), `tags` (string array), `sizeBytes` (integer), `width` and `height` (pixels, `null` for GIFs uploaded before sizes were recorded) and `createdAt` (UTC ISO timestamp). List responses use `{"items":[...]}`. Items also carry `isShared` (boolean); the link itself is never in an item. Upload and edit return the item directly. Sharing returns `{"url":"https://gifs.example.org/s/…"}`, a page on the web app.
 
 Use multipart field `file` exactly once. Start with the filename stripped of path components and an empty tag list. PATCH accepts one or both of `name` and `tags`; omitted fields keep their values. Trim names and require 1–255 characters. Accept up to 20 tags of up to 50 characters each after trimming. Preserve the first spelling of case-insensitive duplicates. Reject unknown fields. Validate on the server and mirror the rules in the editor.
 
@@ -149,7 +163,8 @@ Use multipart field `file` exactly once. Start with the filename stripped of pat
 | `DELETE /gifs/:id`                                                                                                                                                                                                       | 204 once the item and its share link are inaccessible                                                                                                                                                         |
 | `POST /gifs/:id/share-link`                                                                                                                                                                                              | 200 with the same URL on repeated or concurrent requests                                                                                                                                                      |
 | `DELETE /gifs/:id/share-link`                                                                                                                                                                                            | 204; the old link returns 404 and sharing again creates a new URL                                                                                                                                             |
-| `GET /s/:token`, `GET /s/:token/image.gif`                                                                                                                                                                               | Anonymous. The share page (HTML, no script; shows the name and tags, and its logo links to the web origin) and the GIF's bytes; 404 for an unknown or revoked link                                            |
+| `GET /shares/:token`                                                                                                                                                                                                     | Anonymous. The shared GIF for the web app's share page: `name`, `tags`, `width`, `height`, and absolute `imageUrl` and `downloadUrl`; 404 for an unknown or revoked link                                      |
+| `GET /s/:token/image.gif`                                                                                                                                                                                                | Anonymous. The GIF's bytes; with `?download`, as an attachment named after the GIF. 404 for an unknown or revoked link                                                                                        |
 | `GET /openapi.json`, `GET /docs`                                                                                                                                                                                         | API description and Swagger UI                                                                                                                                                                                |
 
 ## Trace an upload
@@ -168,9 +183,9 @@ Search scopes by owner first, then tests whether the lowercased input occurs in 
 
 ## Share and delete
 
-On the first share request, generate 32 cryptographically random bytes encoded as URL-safe text. Set the token atomically if absent and return the stored value. Build links from the configured public origin. Editing metadata leaves the key and token intact.
+On the first share request, generate 32 cryptographically random bytes encoded as URL-safe text. Set the token atomically if absent and return the stored value. Build links from the web origin (`WEB_ORIGIN`) and image URLs from the API's public origin. Editing metadata leaves the key and token intact.
 
-Every public request resolves the token against live metadata. The share URL (`/s/:token`) opens a small server-rendered page (`features/share/share-page.ts`, Hono's `html` helper, which escapes every value): the GIF, its name, "Open image" and "Download" links, and Open Graph tags so chat apps show a preview. Sharing therefore also reveals the GIF's name, which its owner chose. The page sends `Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'`, `Referrer-Policy: no-referrer` (the token never leaves in a `Referer`), `X-Robots-Tag: noindex` and `Cache-Control: no-store`. Dead links get a friendly HTML page with status 404. `/s/:token/image.gif` streams the object with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`, and answers dead links with the JSON 404 envelope. The page and its image share the per-address rate limit. Never log the token. "Stop sharing" clears the token; sharing again generates a new one.
+Every public request resolves the token against live metadata. The share URL (`/s/:token`) opens the web app's [server-rendered share page](#server-rendered-share-page): the GIF, its name and tags, "Open image" and "Download" links, and Open Graph tags so chat apps show a preview. Sharing therefore also reveals the GIF's name, which its owner chose. The page reads `GET /shares/:token`; the bytes come from the API at `/s/:token/image.gif`, streamed with `Content-Type: image/gif`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. Browsers ignore the `download` attribute on another origin's links, so `?download` adds `Content-Disposition: attachment` with the GIF's name: an ASCII fallback with quotes, backslashes and control characters replaced, and the exact name in `filename*`. Both API routes answer dead links with the JSON 404 envelope and share the per-address rate limit. Never log the token. "Stop sharing" clears the token; sharing again generates a new one.
 
 Deleting removes the owner-scoped row first, so the link fails immediately, even if storage is down. The API then deletes the object as a best effort. An already missing object counts as success. Account deletion follows the same path through the cascade.
 
