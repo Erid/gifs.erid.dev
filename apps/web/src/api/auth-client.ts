@@ -1,6 +1,6 @@
 import { adminClient, usernameClient } from "better-auth/client/plugins"
 import { createAuthClient } from "better-auth/react"
-import { apiUrl } from "../../config"
+import { apiUrl } from "@/config"
 
 /** Better Auth client for /auth/* on the API. The session lives in an httpOnly cookie. */
 export const authClient = createAuthClient({

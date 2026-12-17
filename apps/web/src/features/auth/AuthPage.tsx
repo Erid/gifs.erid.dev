@@ -2,12 +2,10 @@ import { Loader2Icon } from "lucide-react"
 import { useId, useRef, useState, type SubmitEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router"
 import { describeError } from "../../api/describe-error"
-import { authClient } from "./auth-client"
+import { authClient } from "@/api/auth-client"
 import {
   AuthLayout,
   describedBy,
-  errorCode,
-  failureOf,
   FieldError,
   FormAlert,
   newPasswordProblem,
@@ -15,6 +13,7 @@ import {
   PASSWORD_MIN_LENGTH,
   PasswordInput,
 } from "./auth-form"
+import { errorCode, failureOf } from "@/api/auth-errors"
 import { isUsernameTaken, USERNAME_HINT, USERNAME_TAKEN, usernameProblem } from "./username"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

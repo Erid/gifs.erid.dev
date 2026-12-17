@@ -1,7 +1,7 @@
 import { UploadIcon } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { Outlet, useLocation, useSearchParams } from "react-router"
-import { useGifs, type GifItem } from "../../api/gifs"
+import { useGifs, type GifItem } from "@/api/gif-queries"
 import { AppHeader } from "@/components/AppHeader"
 import { Button } from "@/components/ui/button"
 import { displayName } from "../auth/display-name"

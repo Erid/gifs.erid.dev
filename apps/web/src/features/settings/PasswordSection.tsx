@@ -3,17 +3,16 @@ import { Loader2Icon } from "lucide-react"
 import { useId, useRef, useState, type SubmitEvent } from "react"
 import { toast } from "sonner"
 import { describeError } from "../../api/describe-error"
-import { authClient } from "../auth/auth-client"
+import { authClient } from "@/api/auth-client"
 import {
   describedBy,
-  errorCode,
-  failureOf,
   FieldError,
   newPasswordProblem,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PasswordInput,
 } from "../auth/auth-form"
+import { errorCode, failureOf } from "@/api/auth-errors"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { sessionsKey } from "./use-sessions"

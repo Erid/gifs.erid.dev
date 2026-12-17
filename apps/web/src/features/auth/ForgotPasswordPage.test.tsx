@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { authClient } from "../../../test/auth-client-mock"
 import { ForgotPasswordPage } from "./ForgotPasswordPage"
 
-vi.mock("./auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
 
 describe("ForgotPasswordPage", () => {
   beforeEach(() => {

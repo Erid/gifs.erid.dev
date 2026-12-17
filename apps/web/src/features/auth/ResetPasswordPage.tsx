@@ -3,12 +3,10 @@ import { useId, useRef, useState, type SubmitEvent } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 import { toast } from "sonner"
 import { describeError } from "../../api/describe-error"
-import { authClient } from "./auth-client"
+import { authClient } from "@/api/auth-client"
 import {
   AuthLayout,
   describedBy,
-  errorCode,
-  failureOf,
   FieldError,
   FormAlert,
   newPasswordProblem,
@@ -16,6 +14,7 @@ import {
   PASSWORD_MIN_LENGTH,
   PasswordInput,
 } from "./auth-form"
+import { errorCode, failureOf } from "@/api/auth-errors"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 

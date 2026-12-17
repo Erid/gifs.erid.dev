@@ -8,7 +8,7 @@ import { apiError, json, stubApi } from "../../../test/api-stub"
 import { gifItem } from "../../../test/fixtures"
 import { useCopyLink } from "./use-copy-link"
 
-vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 const gif = gifItem()

@@ -5,10 +5,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi } from "../../test/api-stub"
 import { cachedItems, cachedList, gifItem } from "../../test/fixtures"
 import { addUploadedGif, forgetDeletedGif, useShareLink, useUpdateGif } from "./gif-mutations"
-import { useGifs, type CachedGifList, type GifItem } from "./gifs"
+import { useGifs, type CachedGifList, type GifItem } from "./gif-queries"
 import { queryKeys } from "./query-keys"
 
-vi.mock("../features/auth/auth-client", () => import("../../test/auth-client-mock"))
+vi.mock("./auth-client", () => import("../../test/auth-client-mock"))
 
 const gif: GifItem = gifItem({ name: "old.gif", tags: ["a"] })
 const other: GifItem = { ...gif, id: "7f1c0c3e-0000-4000-8000-000000000002", name: "other.gif" }

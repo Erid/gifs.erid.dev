@@ -1,5 +1,5 @@
 import { describeError } from "../../api/describe-error"
-import type { GifItem } from "../../api/gifs"
+import type { GifItem } from "@/api/gif-queries"
 
 export type UploadStatus = "queued" | "uploading" | "processing" | "uploaded" | "failed"
 

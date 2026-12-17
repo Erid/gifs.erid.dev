@@ -1,7 +1,7 @@
 import { apiUrl } from "../config"
-import { recheckSession } from "../features/auth/auth-client"
+import { recheckSession } from "./auth-client"
 import { ApiError, apiErrorFrom } from "./client"
-import type { GifItem } from "./gifs"
+import type { GifItem } from "./gif-queries"
 
 export type UploadOptions = {
   /** Fraction of the file's bytes sent so far, from 0 to 1. */

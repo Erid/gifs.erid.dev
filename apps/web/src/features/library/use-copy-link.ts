@@ -1,7 +1,7 @@
 import { toast } from "sonner"
 import { useShareLink } from "../../api/gif-mutations"
 import { describeError } from "../../api/describe-error"
-import type { GifItem } from "../../api/gifs"
+import type { GifItem } from "@/api/gif-queries"
 
 /**
  * Creates the GIF's public link if needed (the request is idempotent) and copies it. If the

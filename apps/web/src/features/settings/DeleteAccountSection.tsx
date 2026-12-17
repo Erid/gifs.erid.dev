@@ -4,8 +4,9 @@ import { useId, useRef, useState, type SubmitEvent } from "react"
 import { useNavigate } from "react-router"
 import { toast } from "sonner"
 import { describeError } from "../../api/describe-error"
-import { authClient, recheckSession } from "../auth/auth-client"
-import { errorCode, failureOf, FieldError, PasswordInput } from "../auth/auth-form"
+import { authClient, recheckSession } from "@/api/auth-client"
+import { FieldError, PasswordInput } from "../auth/auth-form"
+import { errorCode, failureOf } from "@/api/auth-errors"
 import {
   AlertDialog,
   AlertDialogCancel,

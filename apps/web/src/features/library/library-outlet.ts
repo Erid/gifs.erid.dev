@@ -1,5 +1,5 @@
 import { useOutletContext } from "react-router"
-import type { GifItem } from "../../api/gifs"
+import type { GifItem } from "@/api/gif-queries"
 
 /** What the library offers the editor route rendered in its `<Outlet />`. */
 export type LibraryOutlet = {

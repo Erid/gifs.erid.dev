@@ -10,7 +10,7 @@ import {
   useUpdateGif,
   type GifChanges,
 } from "../../api/gif-mutations"
-import { gifContentUrl, useGif, type GifItem } from "../../api/gifs"
+import { gifContentUrl, useGif, type GifItem } from "@/api/gif-queries"
 import { useCurrentUser } from "../auth/use-current-user"
 import { useLibraryOutlet, type ReturnFocus } from "../library/library-outlet"
 import { nameError } from "./gif-rules"

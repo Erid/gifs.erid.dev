@@ -2,8 +2,8 @@ import { MailIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { describeError } from "../../api/describe-error"
-import { authClient } from "./auth-client"
-import { failureOf } from "./auth-form"
+import { authClient } from "@/api/auth-client"
+import { failureOf } from "@/api/auth-errors"
 import { Button } from "@/components/ui/button"
 
 /** Matches the API's limit of 3 resends a minute, so the button rarely meets a 429. */

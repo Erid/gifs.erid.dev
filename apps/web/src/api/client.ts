@@ -1,7 +1,7 @@
 import type { AppType } from "api/app-type"
 import { hc } from "hono/client"
 import { apiUrl } from "../config"
-import { recheckSession } from "../features/auth/auth-client"
+import { recheckSession } from "./auth-client"
 
 /**
  * Typed client for the GIF Share API. Sends the session cookie with every request, and asks the

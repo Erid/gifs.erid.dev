@@ -1,7 +1,7 @@
 import { EllipsisIcon, Link2Icon, PencilIcon, Trash2Icon } from "lucide-react"
 import { useEffect, useRef, type CSSProperties } from "react"
 import { Link, useLocation } from "react-router"
-import { gifContentUrl, type GifItem } from "../../api/gifs"
+import { gifContentUrl, type GifItem } from "@/api/gif-queries"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {

@@ -1,4 +1,4 @@
-import type { CachedGifList, GifItem } from "../src/api/gifs"
+import type { CachedGifList, GifItem } from "../src/api/gif-queries"
 
 /** A GIF item as the API returns it. Override only what a test cares about. */
 export function gifItem(overrides: Partial<GifItem> = {}): GifItem {

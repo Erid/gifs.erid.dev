@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
 import { cachedList, gifItem } from "../../../test/fixtures"
-import type { GifItem } from "../../api/gifs"
+import type { GifItem } from "@/api/gif-queries"
 import { queryKeys } from "../../api/query-keys"
 import type { LibraryOutlet } from "../library/library-outlet"
 import { GifEditor } from "./GifEditor"
 
-vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 const gif: GifItem = gifItem({ tags: ["fun"] })

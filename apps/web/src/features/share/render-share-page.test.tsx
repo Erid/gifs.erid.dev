@@ -6,7 +6,7 @@ import { apiError, json } from "../../../test/api-stub"
 import { renderSharePage, shareTokenFrom, type SharePageDeps } from "./render-share-page"
 import type { SharedGif } from "./use-shared-gif"
 
-vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
 
 const token = "A".repeat(43)
 const url = new URL(`http://web.test/s/${token}`)

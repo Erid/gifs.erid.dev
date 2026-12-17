@@ -1,4 +1,4 @@
-import { authClient } from "./auth-client"
+import { authClient } from "@/api/auth-client"
 
 /** The signed-in user. Only call inside routes wrapped by `RequireSession`. */
 export function useCurrentUser() {

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { authClient } from "../../../test/auth-client-mock"
 import { ResetPasswordPage } from "./ResetPasswordPage"
 
-vi.mock("./auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 describe("ResetPasswordPage", () => {

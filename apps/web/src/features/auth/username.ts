@@ -1,4 +1,4 @@
-import { authClient } from "./auth-client"
+import { authClient } from "@/api/auth-client"
 
 export const USERNAME_MIN_LENGTH = 3
 export const USERNAME_MAX_LENGTH = 30

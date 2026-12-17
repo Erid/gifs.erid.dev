@@ -8,7 +8,7 @@ import { mockSession } from "../../../test/auth-client-mock"
 import { AppRoutes } from "../../routes"
 import type { SharedGif } from "./use-shared-gif"
 
-vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
 
 const token = "A".repeat(43)
 const sharedGif: SharedGif = {

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { authClient } from "./auth-client"
+import { authClient } from "@/api/auth-client"
 
 export type SessionStatus = "loading" | "signed-out" | "signed-in"
 

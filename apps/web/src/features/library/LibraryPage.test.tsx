@@ -9,7 +9,7 @@ import { authClient, mockSession } from "../../../test/auth-client-mock"
 import { gifItem } from "../../../test/fixtures"
 import { LibraryPage } from "./LibraryPage"
 
-vi.mock("../auth/auth-client", () => import("../../../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
 
 const gif = gifItem({ id: "gif-1", name: "party.gif" })
 

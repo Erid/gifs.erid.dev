@@ -6,7 +6,7 @@ import {
   type QueryFilters,
 } from "@tanstack/react-query"
 import { api, readError } from "./client"
-import type { CachedGifList, GifItem } from "./gifs"
+import type { CachedGifList, GifItem } from "./gif-queries"
 import { queryKeys } from "./query-keys"
 
 export type GifChanges = { name?: string; tags?: string[] }

@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { authClient, mockSession } from "../test/auth-client-mock"
 import { AppRoutes } from "./routes"
 
-vi.mock("./features/auth/auth-client", () => import("../test/auth-client-mock"))
+vi.mock("@/api/auth-client", () => import("../test/auth-client-mock"))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
-vi.mock("./api/gifs", () => ({
+vi.mock("@/api/gif-queries", () => ({
   useGifs: () => ({ data: [], isPending: false, error: null, refetch: vi.fn() }),
   useGif: (_userId: string, id: string) => ({
     data: { id, name: "party.gif", tags: [], sizeBytes: 1, createdAt: "", isShared: false },
