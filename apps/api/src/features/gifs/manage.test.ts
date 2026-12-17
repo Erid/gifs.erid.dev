@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest"
+import { eq, sql } from "drizzle-orm"
+import { describe, expect, inject, it } from "vitest"
 import { makeGif } from "../../../test/gif-fixtures"
 import { createTestApp, request, signUp, uploadGif, type GifItem } from "../../../test/helpers"
+import { createDb } from "../../db/client"
 import { createMemoryRateLimiter } from "../../rate-limit/memory-rate-limiter"
 import type { FileStorage } from "../../storage/file-storage"
 import { createMemoryStorage } from "../../storage/memory-storage"
+import { gifs } from "./schema"
 
 const app = createTestApp()
 
@@ -48,6 +51,64 @@ describe("search", () => {
     const { cookie } = await signUp(app)
     const response = await request(app, `/gifs?search=${"a".repeat(101)}`, { headers: { cookie } })
     expect(response.status).toBe(400)
+  })
+})
+
+describe("paging", () => {
+  it("returns every GIF once, newest first, across pages", async () => {
+    const { cookie } = await signUp(app)
+    for (let n = 1; n <= 7; n++) await addGif(cookie, `${n}.gif`, [])
+
+    const pages = await allPages(cookie, "limit=3")
+    expect(pages.map((page) => page.length)).toEqual([3, 3, 1])
+    expect(pages.flat()).toEqual(await listIds(cookie))
+  })
+
+  it("keeps GIFs created in the same millisecond or at the same instant", async () => {
+    const { cookie } = await signUp(app)
+    // All within one millisecond, two of them identical: a millisecond cursor would skip some.
+    const times = ["123100", "123401", "123456", "123456", "123499"]
+    for (const time of times) {
+      const gif = await addGif(cookie, `${time}.gif`, [])
+      await setCreatedAt(gif.id, `2026-01-01 00:00:00.${time}+00`)
+    }
+
+    const ids = (await allPages(cookie, "limit=1")).flat()
+    expect(ids).toHaveLength(5)
+    expect(ids).toEqual(await listIds(cookie))
+  })
+
+  it("pages through search results", async () => {
+    const { cookie } = await signUp(app)
+    for (let n = 1; n <= 4; n++) await addGif(cookie, `cat ${n}.gif`, [])
+    await addGif(cookie, "dog.gif", [])
+
+    const pages = await allPages(cookie, "limit=2&search=cat")
+    expect(pages.map((page) => page.length)).toEqual([2, 2])
+  })
+
+  it("only lists the caller's GIFs, whatever cursor they send", async () => {
+    const owner = await signUp(app)
+    const other = await signUp(app)
+    for (let n = 1; n <= 3; n++) await addGif(owner.cookie, `${n}.gif`, [])
+    const first = await listPage(owner.cookie, "limit=1")
+
+    const page = await listPage(other.cookie, `cursor=${encodeURIComponent(first.nextCursor!)}`)
+    expect(page.items).toEqual([])
+  })
+
+  it("rejects a malformed cursor and an out-of-range limit", async () => {
+    const { cookie } = await signUp(app)
+    const tampered = btoa(JSON.stringify({ createdAt: "yesterday", id: crypto.randomUUID() }))
+    for (const query of ["cursor=nope", `cursor=${encodeURIComponent(tampered)}`]) {
+      const response = await request(app, `/gifs?${query}`, { headers: { cookie } })
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({ error: { code: "INVALID_CURSOR" } })
+    }
+    for (const limit of [0, 101, 1.5]) {
+      const response = await request(app, `/gifs?limit=${limit}`, { headers: { cookie } })
+      expect(response.status).toBe(400)
+    }
   })
 })
 
@@ -204,6 +265,44 @@ async function search(cookie: string, text: string): Promise<string[]> {
   })
   const { items } = (await response.json()) as { items: GifItem[] }
   return items.map((item) => item.id)
+}
+
+type GifPage = { items: GifItem[]; nextCursor: string | null }
+
+async function listPage(cookie: string, query: string): Promise<GifPage> {
+  const response = await request(app, `/gifs?${query}`, { headers: { cookie } })
+  expect(response.status).toBe(200)
+  return (await response.json()) as GifPage
+}
+
+/** Follows `nextCursor` to the end; returns the IDs of each page. */
+async function allPages(cookie: string, query: string): Promise<string[][]> {
+  const pages: string[][] = []
+  let cursor: string | null = null
+  do {
+    const after: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""
+    const page = await listPage(cookie, query + after)
+    pages.push(page.items.map((item) => item.id))
+    cursor = page.nextCursor
+  } while (cursor)
+  return pages
+}
+
+async function listIds(cookie: string): Promise<string[]> {
+  return (await listPage(cookie, "limit=100")).items.map((item) => item.id)
+}
+
+/** Sets an upload time directly, to test ties the clock rarely makes. */
+async function setCreatedAt(id: string, time: string) {
+  const { db, close } = createDb(inject("databaseUrl"))
+  try {
+    await db
+      .update(gifs)
+      .set({ createdAt: sql`${time}::timestamptz` })
+      .where(eq(gifs.id, id))
+  } finally {
+    await close()
+  }
 }
 
 function patch(cookie: string, id: string, body: object) {

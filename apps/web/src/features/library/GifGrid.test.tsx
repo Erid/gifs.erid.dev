@@ -1,8 +1,8 @@
-import { render, screen, within } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ComponentProps } from "react"
 import { MemoryRouter, type InitialEntry } from "react-router"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { gifItem } from "../../../test/fixtures"
 import { aspectRatio } from "./GifCard"
 import { GifGrid } from "./GifGrid"
@@ -91,6 +91,59 @@ describe("GifGrid", () => {
   })
 })
 
+describe("GifGrid loading more", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("loads the next page when the end comes near, once per page", () => {
+    const observers = stubIntersectionObserver()
+    const onLoadMore = vi.fn()
+    const { rerender } = renderGrid({ gifs: [gif], hasMore: true, onLoadMore })
+
+    act(() => observers.at(-1)!.reach())
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+
+    // While the page loads nothing is watched; once it arrives, watching starts again.
+    rerender(grid({ gifs: [gif], hasMore: true, isLoadingMore: true, onLoadMore }))
+    expect(observers.at(-1)!.disconnected).toBe(true)
+    rerender(grid({ gifs: [gif], hasMore: true, onLoadMore }))
+    act(() => observers.at(-1)!.reach())
+    expect(onLoadMore).toHaveBeenCalledTimes(2)
+  })
+
+  it("offers a button, and ignores presses while a page loads", async () => {
+    const onLoadMore = vi.fn()
+    const { rerender } = renderGrid({ gifs: [gif], hasMore: true, onLoadMore })
+    await userEvent.click(screen.getByRole("button", { name: "Load more GIFs" }))
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+
+    rerender(grid({ gifs: [gif], hasMore: true, isLoadingMore: true, onLoadMore }))
+    await userEvent.click(screen.getByRole("button", { name: "Loading more GIFs…" }))
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole("list", { name: "Your GIFs" })).toHaveAttribute("aria-busy", "true")
+  })
+
+  it("keeps the GIFs shown when the next page fails, and tries again on request", async () => {
+    const onLoadMore = vi.fn()
+    renderGrid({
+      gifs: [gif],
+      hasMore: true,
+      loadMoreError: new TypeError("Failed to fetch"),
+      onLoadMore,
+    })
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load more GIFs.")
+    expect(screen.getByRole("list", { name: "Your GIFs" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(onLoadMore).toHaveBeenCalled()
+  })
+
+  it("offers nothing on the last page or while a new search loads", () => {
+    const { rerender } = renderGrid({ gifs: [gif], hasMore: false })
+    expect(screen.queryByRole("button", { name: /load more/i })).not.toBeInTheDocument()
+    rerender(grid({ gifs: [gif], hasMore: true, isUpdating: true, search: "cat" }))
+    expect(screen.queryByRole("button", { name: /load more/i })).not.toBeInTheDocument()
+  })
+})
+
 describe("aspectRatio", () => {
   it("keeps a GIF's proportions within limits, and squares unknown sizes", () => {
     expect(aspectRatio({ width: 480, height: 270 })).toBeCloseTo(16 / 9)
@@ -101,7 +154,11 @@ describe("aspectRatio", () => {
 })
 
 function renderGrid(props: Partial<ComponentProps<typeof GifGrid>>, entry: InitialEntry = "/") {
-  return render(
+  return render(grid(props, entry))
+}
+
+function grid(props: Partial<ComponentProps<typeof GifGrid>>, entry: InitialEntry = "/") {
+  return (
     <MemoryRouter initialEntries={[entry]}>
       <GifGrid
         gifs={[]}
@@ -113,9 +170,38 @@ function renderGrid(props: Partial<ComponentProps<typeof GifGrid>>, entry: Initi
         onClearSearch={vi.fn()}
         onUpload={vi.fn()}
         onCopyLink={vi.fn()}
+        hasMore={false}
+        isLoadingMore={false}
+        loadMoreError={null}
+        onLoadMore={vi.fn()}
         onDelete={vi.fn()}
         {...props}
       />
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+}
+
+/** Replaces `IntersectionObserver` with fakes a test can move into view. */
+function stubIntersectionObserver() {
+  const observers: { reach: () => void; disconnected: boolean }[] = []
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: IntersectionObserverCallback) {
+        const observer = {
+          disconnected: false,
+          reach: () =>
+            callback(
+              [{ isIntersecting: true } as IntersectionObserverEntry],
+              {} as IntersectionObserver,
+            ),
+        }
+        observers.push(observer)
+        this.disconnect = () => void (observer.disconnected = true)
+      }
+      observe() {}
+      disconnect: () => void
+    },
+  )
+  return observers
 }

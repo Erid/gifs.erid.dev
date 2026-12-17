@@ -1,4 +1,4 @@
-import type { GifItem } from "../src/api/gifs"
+import type { CachedGifList, GifItem } from "../src/api/gifs"
 
 /** A GIF item as the API returns it. Override only what a test cares about. */
 export function gifItem(overrides: Partial<GifItem> = {}): GifItem {
@@ -13,6 +13,22 @@ export function gifItem(overrides: Partial<GifItem> = {}): GifItem {
     isShared: false,
     ...overrides,
   }
+}
+
+/** A list as the library caches it, one array per loaded page. */
+export function cachedList(...pages: GifItem[][]): CachedGifList {
+  return {
+    pages: pages.map((items, index) => ({
+      items,
+      nextCursor: index < pages.length - 1 ? `cursor-${index + 1}` : null,
+    })),
+    pageParams: pages.map((_, index) => (index === 0 ? undefined : `cursor-${index}`)),
+  }
+}
+
+/** Every GIF in a cached list, across its pages. */
+export function cachedItems(list: CachedGifList | undefined): GifItem[] | undefined {
+  return list?.pages.flatMap((page) => page.items)
 }
 
 /**

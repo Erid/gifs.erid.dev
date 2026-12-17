@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { ApiError } from "../../api/client"
+import type { GifItem } from "../../api/gifs"
+import { gifItem } from "../../../test/fixtures"
 import { createUploadQueue, type UploadFn } from "./upload-queue"
 
 describe("upload queue", () => {
@@ -85,13 +87,14 @@ describe("upload queue", () => {
     expect(queue.getEntries().map((entry) => entry.file.name)).toEqual(["3.gif", "4.gif", "5.gif"])
   })
 
-  it("notifies after each successful upload, so the list refreshes per file", async () => {
+  it("passes on each uploaded GIF as it finishes, so the list grows per file", async () => {
     const onUploaded = vi.fn()
     const { queue, uploads } = setup({ onUploaded })
     queue.add([gif("a.gif"), gif("b.gif")])
 
     await uploads[0]!.succeed()
     expect(onUploaded).toHaveBeenCalledTimes(1)
+    expect(onUploaded).toHaveBeenLastCalledWith(expect.objectContaining({ name: "a.gif" }))
     await uploads[1]!.succeed()
     expect(onUploaded).toHaveBeenCalledTimes(2)
   })
@@ -123,16 +126,16 @@ type PendingUpload = {
 }
 
 /** A queue whose uploads stay pending until the test settles them. */
-function setup({ onUploaded }: { onUploaded?: () => void } = {}) {
+function setup({ onUploaded }: { onUploaded?: (gif: GifItem) => void } = {}) {
   const uploads: PendingUpload[] = []
   const upload = vi.fn<UploadFn>(
-    (_file, { onProgress, signal }) =>
+    (file, { onProgress, signal }) =>
       new Promise((resolve, reject) => {
         uploads.push({
           signal,
           progress: onProgress,
           succeed: async () => {
-            resolve({})
+            resolve(gifItem({ name: file.name }))
             await flush()
           },
           fail: async (message) => {

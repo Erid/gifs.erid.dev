@@ -1,4 +1,5 @@
 import { describeError } from "../../api/describe-error"
+import type { GifItem } from "../../api/gifs"
 
 export type UploadStatus = "queued" | "uploading" | "processing" | "uploaded" | "failed"
 
@@ -15,7 +16,7 @@ export type UploadEntry = {
 export type UploadFn = (
   file: File,
   options: { onProgress: (fraction: number) => void; signal: AbortSignal },
-) => Promise<unknown>
+) => Promise<GifItem>
 
 export type UploadQueue = ReturnType<typeof createUploadQueue>
 
@@ -33,7 +34,7 @@ export function createUploadQueue({
   concurrency = MAX_CONCURRENT_UPLOADS,
 }: {
   upload: UploadFn
-  onUploaded?: () => void
+  onUploaded?: (gif: GifItem) => void
   concurrency?: number
 }) {
   let entries: UploadEntry[] = []
@@ -67,9 +68,9 @@ export function createUploadQueue({
     }
 
     upload(entry.file, { onProgress, signal: controller.signal })
-      .then(() => {
+      .then((gif) => {
         update(entry.id, { status: "uploaded", progress: 1 })
-        onUploaded?.()
+        onUploaded?.(gif)
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return

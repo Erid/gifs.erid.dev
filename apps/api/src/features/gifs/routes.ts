@@ -5,6 +5,7 @@ import type { AppEnv } from "../../http/app-env"
 import { AppError, errorBody, errorSchema, validationHook } from "../../http/errors"
 import { rateLimit } from "../../http/rate-limit"
 import { updateGifSchema } from "./metadata"
+import { decodeCursor, encodeCursor } from "./list-cursor"
 import { createGifRepository } from "./repository"
 import type { GifRow } from "./schema"
 import { serveGif } from "./serve-gif"
@@ -43,22 +44,36 @@ const idParams = z.object({ id: z.uuid().openapi({ param: { name: "id", in: "pat
 
 const notFound = () => new AppError(404, "NOT_FOUND", "No such GIF in your library.")
 
+const DEFAULT_PAGE_SIZE = 50
+const MAX_PAGE_SIZE = 100
+
+const gifPageSchema = z
+  .object({ items: z.array(gifItemSchema), nextCursor: z.string().nullable() })
+  .openapi("GifPage")
+
 const listRoute = createRoute({
   method: "get",
   path: "/gifs",
-  summary: "List your GIFs, newest first",
-  description: "With `search`, only GIFs whose name or any single tag contains it (any case).",
+  summary: "List your GIFs, newest first, one page at a time",
+  description:
+    "With `search`, only GIFs whose name or any single tag contains it (any case). To get the " +
+    "next page, send back `nextCursor` as `cursor`, with the same `search`. It is `null` on the " +
+    "last page.",
   middleware: [requireUser] as const,
   security: [{ bearerAuth: [] }],
   request: {
-    query: z.object({ search: z.string().trim().max(100).optional() }),
+    query: z.object({
+      search: z.string().trim().max(100).optional(),
+      cursor: z.string().max(200).optional(),
+      limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+    }),
   },
   responses: {
     200: {
-      description: "Your GIFs",
-      content: { "application/json": { schema: z.object({ items: z.array(gifItemSchema) }) } },
+      description: "One page of your GIFs",
+      content: { "application/json": { schema: gifPageSchema } },
     },
-    400: errorResponse("Search text is too long"),
+    400: errorResponse("Search text is too long, or the cursor or limit is not valid"),
     401: errorResponse("Missing or invalid credentials"),
   },
 })
@@ -204,9 +219,14 @@ const unshareRoute = createRoute({
 /** Private GIF routes. Every query goes through the owner-scoped repository. */
 export const gifRoutes = new OpenAPIHono<AppEnv>({ defaultHook: validationHook })
   .openapi(listRoute, async (c) => {
-    const { search } = c.req.valid("query")
-    const rows = await createGifRepository(c.var.db).listForOwner(c.var.user.id, search)
-    return c.json({ items: rows.map(toGifItem) }, 200)
+    const { search, cursor, limit } = c.req.valid("query")
+    const page = await createGifRepository(c.var.db).listForOwner(c.var.user.id, {
+      search,
+      cursor: cursor ? decodeCursor(cursor) : undefined,
+      limit,
+    })
+    const nextCursor = page.nextCursor ? encodeCursor(page.nextCursor) : null
+    return c.json({ items: page.rows.map(toGifItem), nextCursor }, 200)
   })
   .openapi(uploadRoute, async (c) => {
     const file = await readSingleFile(() => c.req.formData())

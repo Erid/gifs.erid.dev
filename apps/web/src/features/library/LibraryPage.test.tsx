@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
 import { Toaster } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { json, stubApi, type ApiCall } from "../../../test/api-stub"
+import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { authClient, mockSession } from "../../../test/auth-client-mock"
 import { gifItem } from "../../../test/fixtures"
 import { LibraryPage } from "./LibraryPage"
@@ -22,7 +22,9 @@ describe("LibraryPage deletes", () => {
       isPending: false,
     }
     calls = stubApi((call) =>
-      call.method === "DELETE" ? new Response(null, { status: 204 }) : json({ items: [gif] }),
+      call.method === "DELETE"
+        ? new Response(null, { status: 204 })
+        : json({ items: [gif], nextCursor: null }),
     )
   })
   afterEach(() => {
@@ -58,6 +60,38 @@ describe("LibraryPage deletes", () => {
 
     await vi.waitFor(() => expect(authClient.signOut).toHaveBeenCalled())
     expect(deletedFirst).toBe(true)
+  })
+})
+
+describe("LibraryPage paging", () => {
+  beforeEach(() => {
+    mockSession.current = {
+      data: { user: { id: "user-1", email: "ada@example.com" } },
+      isPending: false,
+    }
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("adds the next page after the GIFs shown, and keeps them when it fails", async () => {
+    const second = gifItem({ id: "gif-2", name: "second.gif" })
+    let nextPageFails = true
+    const calls = stubApi((call) => {
+      if (!call.path.includes("cursor=")) return json({ items: [gif], nextCursor: "page-2" })
+      if (nextPageFails) return apiError(503, "UNAVAILABLE", "Try later.")
+      return json({ items: [second], nextCursor: null })
+    })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole("button", { name: "Load more GIFs" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t load more GIFs.")
+    expect(screen.getByRole("link", { name: /party\.gif/ })).toBeInTheDocument()
+
+    nextPageFails = false
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByRole("link", { name: /second\.gif/ })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /party\.gif/ })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /load more/i })).not.toBeInTheDocument()
+    expect(calls.map((call) => call.path)).toContain("/gifs?cursor=page-2")
   })
 })
 

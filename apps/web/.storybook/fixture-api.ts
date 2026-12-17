@@ -48,7 +48,7 @@ async function respond(method: string, url: URL, origin: string, res: ServerResp
       (gif) =>
         gif.name.toLowerCase().includes(search) || gif.tags.some((tag) => tag.includes(search)),
     )
-    return sendJson(res, 200, { items })
+    return sendJson(res, 200, { items, nextCursor: null }) // the samples fit on one page
   }
 
   // Public links: a sample GIF's id stands in for its share token; any other token is dead.

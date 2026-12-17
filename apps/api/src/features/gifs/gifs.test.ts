@@ -29,7 +29,7 @@ describe("GIF upload and listing", () => {
     })
 
     const list = await request(app, "/gifs", { headers: { cookie } })
-    expect(await list.json()).toEqual({ items: [item] })
+    expect(await list.json()).toEqual({ items: [item], nextCursor: null })
 
     const content = await request(app, `/gifs/${item.id}/content`, { headers: { cookie } })
     expect(content.status).toBe(200)
@@ -144,7 +144,7 @@ describe("owner isolation", () => {
     ).json()) as GifItem
 
     const list = await request(app, "/gifs", { headers: { cookie: other.cookie } })
-    expect(await list.json()).toEqual({ items: [] })
+    expect(await list.json()).toEqual({ items: [], nextCursor: null })
 
     const content = await request(app, `/gifs/${item.id}/content`, {
       headers: { cookie: other.cookie },
@@ -180,7 +180,7 @@ describe("storage failures", () => {
     expect(await response.json()).toMatchObject({ error: { code: "STORAGE_UNAVAILABLE" } })
 
     const list = await request(failingApp, "/gifs", { headers: { cookie } })
-    expect(await list.json()).toEqual({ items: [] })
+    expect(await list.json()).toEqual({ items: [], nextCursor: null })
   })
 
   it("removes the stored object when saving the row fails", async () => {

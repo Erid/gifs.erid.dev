@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
-import { gifItem } from "../../../test/fixtures"
+import { cachedList, gifItem } from "../../../test/fixtures"
 import type { GifItem } from "../../api/gifs"
 import { queryKeys } from "../../api/query-keys"
 import type { LibraryOutlet } from "../library/library-outlet"
@@ -125,7 +125,7 @@ describe("GifEditor", () => {
   it("shows the GIF from the library's list at once, while it reloads", () => {
     stubApi(() => new Promise<Response>(() => {})) // never answers
     renderEditor(`/gifs/${gif.id}`, (client) =>
-      client.setQueryData(queryKeys.gifList("user-1", ""), [gif]),
+      client.setQueryData(queryKeys.gifList("user-1", ""), cachedList([], [gif])),
     )
     expect(screen.getByLabelText("Name")).toHaveValue("party.gif")
   })
@@ -146,7 +146,7 @@ function respond(overrides: { patch?: () => Response; item?: GifItem }) {
     if (call.method === "POST") return json({ url: shareUrl })
     if (call.method === "DELETE") return new Response(null, { status: 204 })
     if (call.path.startsWith("/gifs/")) return json(item)
-    return json({ items: [item] })
+    return json({ items: [item], nextCursor: null })
   }
 }
 

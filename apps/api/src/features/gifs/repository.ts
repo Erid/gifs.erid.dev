@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 import type { Database } from "../../db/client"
+import type { ListCursor } from "./list-cursor"
 import { gifs, type GifRow } from "./schema"
 
 export type GifRepository = ReturnType<typeof createGifRepository>
@@ -14,20 +15,35 @@ export type GifChanges = { name?: string; tags?: string[] }
 export function createGifRepository(db: Database) {
   return {
     /**
-     * The owner's GIFs, newest first. With `search`, keeps GIFs whose name or any single tag
-     * contains it, ignoring case. `strpos` matches literally, so `%` and `_` need no escaping.
+     * One page of the owner's GIFs, newest first, starting after `cursor`. With `search`, keeps
+     * GIFs whose name or any single tag contains it, ignoring case. `strpos` matches literally,
+     * so `%` and `_` need no escaping. Paging by position rather than offset means uploads and
+     * deletes between pages never skip or repeat a GIF.
      */
-    listForOwner(ownerId: string, search = ""): Promise<GifRow[]> {
+    async listForOwner(
+      ownerId: string,
+      { search = "", cursor, limit }: { search?: string; cursor?: ListCursor; limit: number },
+    ): Promise<{ rows: GifRow[]; nextCursor: ListCursor | null }> {
       const matchesSearch = search
         ? sql`(strpos(lower(${gifs.name}), lower(${search})) > 0
             or exists (select 1 from unnest(${gifs.tags}) as tag
                        where strpos(lower(tag), lower(${search})) > 0))`
         : undefined
-      return db
-        .select()
+      const afterCursor = cursor
+        ? sql`(${gifs.createdAt}, ${gifs.id}) < (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`
+        : undefined
+      // One extra row tells whether another page follows.
+      const found = await db
+        .select({ row: gifs, createdAtText: sql<string>`${gifs.createdAt}::text` })
         .from(gifs)
-        .where(and(eq(gifs.ownerId, ownerId), matchesSearch))
+        .where(and(eq(gifs.ownerId, ownerId), matchesSearch, afterCursor))
         .orderBy(desc(gifs.createdAt), desc(gifs.id))
+        .limit(limit + 1)
+      const page = found.slice(0, limit)
+      const last = page.at(-1)
+      const nextCursor =
+        found.length > limit && last ? { createdAt: last.createdAtText, id: last.row.id } : null
+      return { rows: page.map(({ row }) => row), nextCursor }
     },
 
     async insertForOwner(

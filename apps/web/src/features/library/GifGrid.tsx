@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { GifCard, rowSizing, type GifCardProps } from "./GifCard"
+import { LoadMore } from "./LoadMore"
 
 type GifGridProps = {
   gifs: GifItem[] | undefined
@@ -19,9 +20,18 @@ type GifGridProps = {
   onClearSearch: () => void
   /** Opens the file picker, offered when the library is empty. */
   onUpload: () => void
+  /** More GIFs follow the ones shown. */
+  hasMore: boolean
+  isLoadingMore: boolean
+  /** Loading the next page failed; the GIFs already shown stay. */
+  loadMoreError: Error | null
+  onLoadMore: () => void
 } & Pick<GifCardProps, "onCopyLink" | "onDelete">
 
-/** The user's GIFs, with distinct loading, failure, empty-library and no-match states. */
+/**
+ * The user's GIFs, with distinct loading, failure, empty-library and no-match states. More pages
+ * load as the user scrolls to the end.
+ */
 export function GifGrid(props: GifGridProps) {
   const { gifs, isPending, error, onRetry, search, isUpdating, onClearSearch, onUpload } = props
 
@@ -91,17 +101,27 @@ export function GifGrid(props: GifGridProps) {
   }
 
   return (
-    <ul
-      aria-label="Your GIFs"
-      aria-busy={isUpdating}
-      // Dims only the pictures, so the names keep their contrast while new results load.
-      className={cn(rowsClass, "[&_img]:transition-opacity", isUpdating && "[&_img]:opacity-50")}
-    >
-      {gifs.map((gif) => (
-        <GifCard key={gif.id} gif={gif} onCopyLink={props.onCopyLink} onDelete={props.onDelete} />
-      ))}
-      <RowFiller />
-    </ul>
+    <>
+      <ul
+        aria-label="Your GIFs"
+        aria-busy={isUpdating || props.isLoadingMore}
+        // Dims only the pictures, so the names keep their contrast while new results load.
+        className={cn(rowsClass, "[&_img]:transition-opacity", isUpdating && "[&_img]:opacity-50")}
+      >
+        {gifs.map((gif) => (
+          <GifCard key={gif.id} gif={gif} onCopyLink={props.onCopyLink} onDelete={props.onDelete} />
+        ))}
+        <RowFiller />
+      </ul>
+      {/* Not while a new search loads: these pages belong to the previous one. */}
+      {props.hasMore && !isUpdating && (
+        <LoadMore
+          isLoading={props.isLoadingMore}
+          error={props.loadMoreError}
+          onLoadMore={props.onLoadMore}
+        />
+      )}
+    </>
   )
 }
 

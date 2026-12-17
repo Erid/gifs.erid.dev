@@ -38,6 +38,13 @@ function Library({ userId, name }: { userId: string; name: string }) {
   const visible = gifs.data?.filter((gif) => !deletes.pending.has(gif.id))
   const chooseFiles = () => fileInput.current?.click()
   const neighbourOf = (gifId: string) => neighbourIn(visible ?? [], gifId)
+  // A failed next page keeps the GIFs already shown; only a failed first page replaces them.
+  const loadMoreError = gifs.isFetchNextPageError ? gifs.error : null
+
+  function loadMore() {
+    // A second request while one is running would race it and could drop a page.
+    if (gifs.hasNextPage && !gifs.isFetchingNextPage) void gifs.fetchNextPage()
+  }
 
   function deleteFromCard(gif: GifItem) {
     // Chosen while the card is still shown, so keyboard users carry on from its neighbour. Moved
@@ -80,12 +87,16 @@ function Library({ userId, name }: { userId: string; name: string }) {
           <GifGrid
             gifs={visible}
             isPending={gifs.isPending}
-            error={gifs.error}
+            error={loadMoreError ? null : gifs.error}
             onRetry={() => void gifs.refetch()}
             search={search}
             isUpdating={gifs.isPlaceholderData}
             onClearSearch={() => setParams({}, { replace: true })}
             onUpload={chooseFiles}
+            hasMore={gifs.hasNextPage}
+            isLoadingMore={gifs.isFetchingNextPage}
+            loadMoreError={loadMoreError}
+            onLoadMore={loadMore}
             onCopyLink={(gif) => void copyLink(gif)}
             onDelete={deleteFromCard}
           />

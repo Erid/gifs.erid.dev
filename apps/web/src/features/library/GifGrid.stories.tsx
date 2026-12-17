@@ -17,6 +17,10 @@ const meta = {
     onUpload: fn(),
     onCopyLink: fn(),
     onDelete: fn(),
+    hasMore: false,
+    isLoadingMore: false,
+    loadMoreError: null,
+    onLoadMore: fn(),
   },
   parameters: { layout: "fullscreen" },
   decorators: (Story) => (
@@ -48,6 +52,16 @@ export const NoMatches: Story = { args: { gifs: [], search: "zebra" } }
 
 /** Results for a new search are loading; the previous ones stay, dimmed. */
 export const Updating: Story = { args: { search: "s", isUpdating: true } }
+
+/** More pages follow: scrolling near the end, or pressing the button, loads the next one. */
+export const MoreToLoad: Story = { args: { hasMore: true } }
+
+export const LoadingMore: Story = { args: { hasMore: true, isLoadingMore: true } }
+
+/** The next page failed; the GIFs already shown stay. */
+export const LoadMoreFailed: Story = {
+  args: { hasMore: true, loadMoreError: new TypeError("Failed to fetch") },
+}
 
 /** A large library, to check that off-screen cards skip rendering without the rows jumping. */
 export const LargeLibrary: Story = {
