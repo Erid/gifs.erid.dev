@@ -8,6 +8,19 @@ After imports and essential types, put the main exported component or function f
 
 Prefer function declarations for helpers called before their definition. Keep dependencies above their first use when module initialization requires it, such as a schema used to construct a route at module scope. Keep helpers that capture component state inside the component. Extract genuinely shared logic into a clearly named module near its callers. Apply this convention to handwritten code and preserve framework-required ordering.
 
+## Project layout
+
+Put new code where its kind already lives, so every folder means one thing.
+
+- **Ports and adapters (API).** A service the runtime provides gets a folder with its interface (`storage/file-storage.ts`) and its implementations in `adapters/` (`storage/adapters/r2.ts`, `memory.ts`). Middleware for a port sits beside the interface (`rate-limit/middleware.ts`). `worker.ts` picks the adapters.
+- **Tables (API).** Every Drizzle table lives in `src/db/`, one file per area (`auth-schema.ts`, `gifs-schema.ts`), re-exported by `db/schema.ts`. Only the feature's repository queries its table.
+- **Contracts (API).** Each route module is a pair: `contract.ts` holds the zod schemas, the types inferred from them and the `createRoute` definitions; `routes.ts` holds only the handlers. Describe error responses with `errorResponse(description)` from `http/errors.ts`.
+- **One source per type.** Infer types from zod (`z.infer`) or Drizzle (`$inferSelect`), and in the web app from the `hc` client (`InferResponseType`). Never restate a shape by hand. Limits both apps enforce live in the API without imports (`features/gifs/limits.ts`) and the web app imports them as `api/gif-limits`.
+- **Server access (web).** `src/api/` holds everything that talks to the API: the typed and auth clients, error helpers and hooks several features use (`gif-queries.ts`, `gif-mutations.ts`). A hook only one feature uses stays in that feature (`settings/use-sessions.ts`).
+- **Shared UI (web).** Components used by several features go in `src/components/`; generated shadcn/ui primitives in `components/ui/` stay as generated.
+- **File names (web).** PascalCase `.tsx` for a file whose main export is a component, `use-*.ts` for a single hook, kebab-case for everything else, including `api/` files that group several hooks. Entry files (`main.tsx`, `app.tsx`, `routes.tsx`) and `components/ui/` are lowercase.
+- **Imports.** In the web app, import across folders through `@/` and within a folder through `./`; ESLint enforces it. Test helpers in `apps/web/test/` are imported relatively. The API uses relative imports, because Node scripts, drizzle-kit and the Better Auth CLI do not read tsconfig paths.
+
 ## Keep changes easy to review
 
 - Use strict TypeScript and pnpm workspaces. Keep related UI, API and test files close to the feature. Prefer named functions, explicit inputs and small modules.

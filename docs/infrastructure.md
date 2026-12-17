@@ -53,8 +53,8 @@ The application doesn't know where it runs. Runtime-specific code is limited to 
 | Entry point, cron  | `apps/api/src/worker.ts`                                   | `createApp(deps)`               |
 | Share page server  | `apps/web/worker/index.ts`                                 | `renderSharePage(deps)`         |
 | Database URL       | `readConfig` in `worker.ts` (Hyperdrive or `DATABASE_URL`) | a connection string in `Config` |
-| File storage       | `apps/api/src/storage/r2-storage.ts`                       | `FileStorage`                   |
-| Rate limiting      | `apps/api/src/rate-limit/cloudflare-rate-limiter.ts`       | `RateLimiter`                   |
+| File storage       | `apps/api/src/storage/adapters/r2.ts`                      | `FileStorage`                   |
+| Rate limiting      | `apps/api/src/rate-limit/adapters/cloudflare.ts`           | `RateLimiter`                   |
 | Resources, domains | `apps/api/wrangler.jsonc`, `apps/web/wrangler.jsonc`       | nothing                         |
 | Release commands   | `scripts/release.sh`, `scripts/release-bootstrap.sh`       | nothing                         |
 
