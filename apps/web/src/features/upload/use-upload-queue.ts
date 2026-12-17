@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { addUploadedGif } from "../../api/gif-mutations"
-import { uploadGif } from "../../api/upload-gif"
+import { addUploadedGif } from "@/api/gif-mutations"
+import { uploadGif } from "@/api/upload-gif"
 import { createUploadQueue } from "./upload-queue"
 import { useOnlineStatus } from "@/lib/use-online-status"
 

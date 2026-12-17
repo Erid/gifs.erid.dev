@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, waitFor, within } from "storybook/test"
 import { sampleGifs } from "../../../test/fixtures"
-import { AppRoutes } from "../../routes"
+import { AppRoutes } from "@/routes"
 
 /**
  * The whole app at a given path, signed in through the fixture API's session, with its sample

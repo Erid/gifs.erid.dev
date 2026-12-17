@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import type { InferResponseType } from "hono/client"
-import { api, readError } from "../../api/client"
-import { queryKeys } from "../../api/query-keys"
+import { api, readError } from "@/api/client"
+import { queryKeys } from "@/api/query-keys"
 
 export type SharedGif = InferResponseType<(typeof api.shares)[":token"]["$get"], 200>
 

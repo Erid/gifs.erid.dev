@@ -1,5 +1,5 @@
 import { ImagePlusIcon, SearchXIcon, TriangleAlertIcon, UploadIcon } from "lucide-react"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import type { GifItem } from "@/api/gif-queries"
 import { StateMessage } from "@/components/StateMessage"
 import { Button } from "@/components/ui/button"

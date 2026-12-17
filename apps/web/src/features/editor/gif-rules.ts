@@ -1,8 +1,7 @@
-// The same limits the API enforces (apps/api/src/features/gifs/metadata.ts), checked here so
-// people see problems before saving. The server stays authoritative.
-export const NAME_MAX_LENGTH = 255
-export const MAX_TAGS = 20
-export const TAG_MAX_LENGTH = 50
+import { MAX_TAGS, NAME_MAX_LENGTH, TAG_MAX_LENGTH } from "api/gif-limits"
+
+// The API's own limits, checked here so people see problems before saving. The server stays
+// authoritative.
 
 /** Returns why a name can't be saved, or `null` if it can. */
 export function nameError(name: string): string | null {

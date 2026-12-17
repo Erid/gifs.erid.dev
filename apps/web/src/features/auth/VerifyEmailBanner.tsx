@@ -1,7 +1,7 @@
 import { MailIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import { authClient } from "@/api/auth-client"
 import { failureOf } from "@/api/auth-errors"
 import { Button } from "@/components/ui/button"

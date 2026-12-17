@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { fn } from "storybook/test"
 import { sampleGifs } from "../../../test/fixtures"
-import { ApiError } from "../../api/client"
+import { ApiError } from "@/api/client"
 import { GifGrid } from "./GifGrid"
 
 const meta = {

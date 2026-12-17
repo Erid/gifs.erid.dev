@@ -1,4 +1,4 @@
-import { apiUrl } from "../config"
+import { apiUrl } from "@/config"
 import { recheckSession } from "./auth-client"
 import { ApiError, apiErrorFrom } from "./client"
 import type { GifItem } from "./gif-queries"

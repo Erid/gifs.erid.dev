@@ -1,6 +1,6 @@
 import { LoaderCircleIcon } from "lucide-react"
 import { useEffect, useEffectEvent, useRef } from "react"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import { Button } from "@/components/ui/button"
 
 type LoadMoreProps = {

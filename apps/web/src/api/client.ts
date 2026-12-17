@@ -1,6 +1,6 @@
 import type { AppType } from "api/app-type"
 import { hc } from "hono/client"
-import { apiUrl } from "../config"
+import { apiUrl } from "@/config"
 import { recheckSession } from "./auth-client"
 
 /**

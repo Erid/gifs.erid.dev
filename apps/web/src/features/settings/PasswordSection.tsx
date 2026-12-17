@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Loader2Icon } from "lucide-react"
 import { useId, useRef, useState, type SubmitEvent } from "react"
 import { toast } from "sonner"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import { authClient } from "@/api/auth-client"
 import { describedBy, FieldError, PasswordInput } from "@/components/FormFields"
 import {

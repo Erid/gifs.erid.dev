@@ -1,5 +1,5 @@
 import { Link } from "react-router"
-import { LogoMark } from "@/components/LogoMark"
+import { LogoMark } from "./LogoMark"
 
 /** The logo and name at the start of every header, leading to the library. */
 export function BrandLink() {

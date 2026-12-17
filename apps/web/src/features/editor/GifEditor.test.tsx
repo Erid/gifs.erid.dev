@@ -8,8 +8,8 @@ import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
 import { cachedList, gifItem } from "../../../test/fixtures"
 import type { GifItem } from "@/api/gif-queries"
-import { queryKeys } from "../../api/query-keys"
-import type { LibraryOutlet } from "../library/library-outlet"
+import { queryKeys } from "@/api/query-keys"
+import type { LibraryOutlet } from "@/features/library/library-outlet"
 import { GifEditor } from "./GifEditor"
 
 vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))

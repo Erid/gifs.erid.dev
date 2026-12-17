@@ -1,4 +1,5 @@
-import { describeError } from "../../api/describe-error"
+import { MAX_GIF_BYTES } from "api/gif-limits"
+import { describeError } from "@/api/describe-error"
 import type { GifItem } from "@/api/gif-queries"
 
 export type UploadStatus = "queued" | "uploading" | "processing" | "uploaded" | "failed"
@@ -21,7 +22,6 @@ export type UploadFn = (
 export type UploadQueue = ReturnType<typeof createUploadQueue>
 
 export const MAX_CONCURRENT_UPLOADS = 3
-export const MAX_UPLOAD_BYTES = 10_000_000
 
 /**
  * Runs uploads with limited concurrency and keeps every entry's status until it is cleared.
@@ -141,6 +141,6 @@ export function isFinished(entry: UploadEntry): boolean {
 function precheck(file: File): string | undefined {
   const looksLikeGif = file.type === "image/gif" || file.name.toLowerCase().endsWith(".gif")
   if (!looksLikeGif) return "Only GIF files can be uploaded."
-  if (file.size > MAX_UPLOAD_BYTES) return "GIFs can be at most 10 MB (10,000,000 bytes)."
+  if (file.size > MAX_GIF_BYTES) return "GIFs can be at most 10 MB (10,000,000 bytes)."
   return undefined
 }

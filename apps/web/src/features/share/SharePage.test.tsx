@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
-import { AppRoutes } from "../../routes"
+import { AppRoutes } from "@/routes"
 import type { SharedGif } from "./use-shared-gif"
 
 vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, userEvent, waitFor, within } from "storybook/test"
-import { AppRoutes } from "../../routes"
+import { AppRoutes } from "@/routes"
 
 /** The settings screen through the real routes, signed in through the fixture API. */
 const meta = {

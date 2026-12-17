@@ -1,7 +1,7 @@
 import { ChevronDownIcon, CircleUserIcon, LogOutIcon, SettingsIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
-import { BrandLink } from "@/components/BrandLink"
+import { BrandLink } from "./BrandLink"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,

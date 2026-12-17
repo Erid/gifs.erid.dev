@@ -37,6 +37,24 @@ export default defineConfig(
     extends: [reactHooks.configs.flat.recommended],
   },
   {
+    // One import style in the web app: `@/` across folders, `./` within one. Test helpers outside
+    // src (apps/web/test) are the only relative climb allowed.
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(\\.\\./)+(?!\\.\\./|test/)",
+              message: "Import from another folder through `@/`, e.g. `@/api/client`.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["apps/api/**/*.ts", "apps/web/.storybook/fixture-api.ts", "tests/e2e/**/*.ts", "*.js"],
     languageOptions: { globals: globals.node },
   },

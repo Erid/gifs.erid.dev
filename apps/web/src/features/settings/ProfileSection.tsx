@@ -1,12 +1,17 @@
 import { Loader2Icon } from "lucide-react"
 import { useId, useRef, useState, type SubmitEvent } from "react"
 import { toast } from "sonner"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import { authClient, recheckSession } from "@/api/auth-client"
 import { describedBy, FieldError } from "@/components/FormFields"
 import { errorCode, failureOf } from "@/api/auth-errors"
-import { displayName, type NamedUser } from "../auth/display-name"
-import { isUsernameTaken, USERNAME_HINT, USERNAME_TAKEN, usernameProblem } from "../auth/username"
+import { displayName, type NamedUser } from "@/features/auth/display-name"
+import {
+  isUsernameTaken,
+  USERNAME_HINT,
+  USERNAME_TAKEN,
+  usernameProblem,
+} from "@/features/auth/username"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"

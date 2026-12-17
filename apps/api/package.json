@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./app-type": "./src/app-type.ts"
+    "./app-type": "./src/app-type.ts",
+    "./gif-limits": "./src/features/gifs/limits.ts"
   },
   "scripts": {
     "dev": "wrangler dev --port 8787 --test-scheduled",

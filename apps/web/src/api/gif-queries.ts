@@ -7,7 +7,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query"
 import type { InferResponseType } from "hono/client"
-import { apiUrl } from "../config"
+import { apiUrl } from "@/config"
 import { api, readError } from "./client"
 import { queryKeys } from "./query-keys"
 

@@ -1,7 +1,7 @@
 import { Loader2Icon, MailCheckIcon } from "lucide-react"
 import { useId, useRef, useState, type SubmitEvent } from "react"
 import { Link } from "react-router"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import { authClient } from "@/api/auth-client"
 import { AuthLayout } from "./AuthLayout"
 import { FieldError, FormAlert } from "@/components/FormFields"

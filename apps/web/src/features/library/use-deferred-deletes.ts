@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { toast } from "sonner"
-import { describeError } from "../../api/describe-error"
-import { forgetDeletedGif, sendDeleteGif } from "../../api/gif-mutations"
+import { describeError } from "@/api/describe-error"
+import { forgetDeletedGif, sendDeleteGif } from "@/api/gif-mutations"
 import type { GifItem } from "@/api/gif-queries"
 import { createDeferredDeletes, UNDO_WINDOW_MS } from "./deferred-deletes"
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { sampleGifs } from "../../../test/fixtures"
 import { expect, screen, waitFor, within } from "storybook/test"
-import { AppRoutes } from "../../routes"
+import { AppRoutes } from "@/routes"
 
 /**
  * The editor over the library at `/gifs/:id`, through the real routes. The session and the GIF

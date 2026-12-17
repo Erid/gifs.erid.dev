@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { queryKeys } from "../../api/query-keys"
+import { queryKeys } from "@/api/query-keys"
 import { authClient } from "@/api/auth-client"
 
 /** One signed-in device, as Better Auth's `list-sessions` reports it. */

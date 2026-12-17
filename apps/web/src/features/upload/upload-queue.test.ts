@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { ApiError } from "../../api/client"
+import { ApiError } from "@/api/client"
 import type { GifItem } from "@/api/gif-queries"
 import { gifItem } from "../../../test/fixtures"
 import { createUploadQueue, type UploadFn } from "./upload-queue"

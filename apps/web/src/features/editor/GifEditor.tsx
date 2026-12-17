@@ -2,17 +2,12 @@ import { GlobeIcon, LockIcon, Trash2Icon } from "lucide-react"
 import { useId, useRef, useState, type RefObject } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 import { toast } from "sonner"
-import { ApiError } from "../../api/client"
-import { describeError } from "../../api/describe-error"
-import {
-  useShareLink,
-  useStopSharing,
-  useUpdateGif,
-  type GifChanges,
-} from "../../api/gif-mutations"
+import { ApiError } from "@/api/client"
+import { describeError } from "@/api/describe-error"
+import { useShareLink, useStopSharing, useUpdateGif, type GifChanges } from "@/api/gif-mutations"
 import { gifContentUrl, useGif, type GifItem } from "@/api/gif-queries"
-import { useCurrentUser } from "../auth/use-current-user"
-import { useLibraryOutlet, type ReturnFocus } from "../library/library-outlet"
+import { useCurrentUser } from "@/features/auth/use-current-user"
+import { useLibraryOutlet, type ReturnFocus } from "@/features/library/library-outlet"
 import { nameError } from "./gif-rules"
 import { TagInput } from "./TagInput"
 import { Button, buttonVariants } from "@/components/ui/button"

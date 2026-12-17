@@ -1,7 +1,7 @@
 import { DownloadIcon, ExternalLinkIcon, TriangleAlertIcon, UnlinkIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { useParams } from "react-router"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import { BrandLink } from "@/components/BrandLink"
 import { StateMessage } from "@/components/StateMessage"
 import { Badge } from "@/components/ui/badge"

@@ -1,6 +1,6 @@
 import { LaptopIcon } from "lucide-react"
 import { toast } from "sonner"
-import { describeError } from "../../api/describe-error"
+import { describeError } from "@/api/describe-error"
 import { authClient } from "@/api/auth-client"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"

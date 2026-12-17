@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, within } from "storybook/test"
-import { AppRoutes } from "../../routes"
+import { AppRoutes } from "@/routes"
 
 /**
  * The public share page through the real routes. The fixture API treats a sample GIF's id as its
