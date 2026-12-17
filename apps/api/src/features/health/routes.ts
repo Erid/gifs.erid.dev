@@ -1,25 +1,10 @@
-import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi"
+import { OpenAPIHono } from "@hono/zod-openapi"
 import { sql } from "drizzle-orm"
 import type { AppEnv } from "../../http/app-env"
-import { errorBody, errorSchema } from "../../http/errors"
+import { errorBody } from "../../http/errors"
+import { healthRoute } from "./contract"
 
 const DATABASE_TIMEOUT_MS = 2000
-
-const healthRoute = createRoute({
-  method: "get",
-  path: "/health",
-  summary: "Readiness check",
-  responses: {
-    200: {
-      description: "The API and database are ready",
-      content: { "application/json": { schema: z.object({ status: z.literal("ok") }) } },
-    },
-    503: {
-      description: "The database is unavailable",
-      content: { "application/json": { schema: errorSchema } },
-    },
-  },
-})
 
 export const healthRoutes = new OpenAPIHono<AppEnv>().openapi(healthRoute, async (c) => {
   try {

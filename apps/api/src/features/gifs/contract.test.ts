@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { normalizeTags, updateGifSchema } from "./metadata"
+import { normalizeTags, updateGifSchema } from "./contract"
 
 describe("normalizeTags", () => {
   it("trims, drops blanks and keeps the first spelling of duplicates", () => {

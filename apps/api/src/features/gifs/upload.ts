@@ -1,9 +1,9 @@
 import type { FileStorage } from "../../storage/file-storage"
 import { AppError } from "../../http/errors"
-import { NAME_MAX_LENGTH } from "./metadata"
+import { MAX_GIF_BYTES, NAME_MAX_LENGTH } from "./limits"
 import type { GifRepository } from "./repository"
 import type { GifRow } from "../../db/gifs-schema"
-import { MAX_GIF_BYTES, validateGif } from "./validate-gif"
+import { validateGif } from "./validate-gif"
 
 /** Every GIF object lives under this prefix, so the sweep never touches anything else. */
 export const STORAGE_KEY_PREFIX = "gifs/"

@@ -23,6 +23,11 @@ export const errorSchema = z
   })
   .openapi("Error")
 
+/** An OpenAPI response that carries the error envelope, for a route's `responses`. */
+export function errorResponse(description: string) {
+  return { description, content: { "application/json": { schema: errorSchema } } }
+}
+
 export function errorBody(code: string, message: string): z.infer<typeof errorSchema> {
   return { error: { code, message } }
 }

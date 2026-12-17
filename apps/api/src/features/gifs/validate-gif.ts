@@ -1,4 +1,3 @@
-export const MAX_GIF_BYTES = 10_000_000
 export const MAX_GIF_DIMENSION = 8192
 export const MAX_GIF_FRAMES = 10_000
 

@@ -1,11 +1,10 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 import type { Database } from "../../db/client"
+import type { GifChanges } from "./contract"
 import type { ListCursor } from "./list-cursor"
 import { gifs, type GifRow } from "../../db/gifs-schema"
 
 export type GifRepository = ReturnType<typeof createGifRepository>
-
-export type GifChanges = { name?: string; tags?: string[] }
 
 /**
  * The only place GIF rows are read or written. Every owner function takes the verified owner's ID
