@@ -1,4 +1,4 @@
-import type { RateLimiter } from "./rate-limiter"
+import type { RateLimiter } from "../rate-limiter"
 
 /**
  * `RateLimiter` backed by a Cloudflare rate-limiting binding. Limits are set in wrangler.jsonc.

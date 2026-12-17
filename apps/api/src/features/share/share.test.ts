@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { makeGif } from "../../../test/gif-fixtures"
 import { createTestApp, request, signUp, uploadGif, type GifItem } from "../../../test/helpers"
-import { createMemoryRateLimiter } from "../../rate-limit/memory-rate-limiter"
+import { createMemoryRateLimiter } from "../../rate-limit/adapters/memory"
 
 const app = createTestApp()
 const unknownToken = "A".repeat(43)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { inject } from "vitest"
 import { createDb } from "../../db/client"
-import { createMemoryStorage } from "../../storage/memory-storage"
+import { createMemoryStorage } from "../../storage/adapters/memory"
 import { createGifRepository } from "./repository"
 import { SWEEP_GRACE_MS, sweepOrphanedObjects } from "./sweep"
 import { createTestApp, signUp, uploadGif } from "../../../test/helpers"

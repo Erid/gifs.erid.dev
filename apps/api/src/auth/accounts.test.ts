@@ -11,8 +11,8 @@ import {
   type GifItem,
 } from "../../test/helpers"
 import { MailDeliveryError } from "../mail/mailer"
-import { createMemoryMailer } from "../mail/memory-mailer"
-import { createMemoryStorage } from "../storage/memory-storage"
+import { createMemoryMailer } from "../mail/adapters/memory"
+import { createMemoryStorage } from "../storage/adapters/memory"
 
 const mailer = createMemoryMailer()
 const app = createTestApp(createMemoryStorage(), {}, mailer)

@@ -1,4 +1,4 @@
-import type { FileStorage } from "./file-storage"
+import type { FileStorage } from "../file-storage"
 
 /** `FileStorage` backed by a Cloudflare R2 bucket binding. `wrangler dev` simulates it on disk. */
 export function createR2Storage(bucket: R2Bucket): FileStorage {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { MailMessage } from "./mailer"
-import { createMailpitMailer } from "./mailpit-mailer"
-import { createResendMailer } from "./resend-mailer"
+import type { MailMessage } from "../mailer"
+import { createMailpitMailer } from "./mailpit"
+import { createResendMailer } from "./resend"
 
 const message: MailMessage = {
   to: "reader@example.test",

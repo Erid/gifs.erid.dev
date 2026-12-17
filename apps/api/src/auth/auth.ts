@@ -6,7 +6,7 @@ import type { Config } from "../config"
 import type { Database } from "../db/client"
 import * as schema from "../db/schema"
 import type { Mailer, MailMessage } from "../mail/mailer"
-import { resetPasswordEmail, verifyEmailEmail } from "../mail/templates"
+import { resetPasswordEmail, verifyEmailEmail } from "./emails"
 
 export type Auth = ReturnType<typeof createAuth>
 

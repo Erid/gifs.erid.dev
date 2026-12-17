@@ -6,8 +6,11 @@ export type MailMessage = {
   html: string
 }
 
-/** Sends email. Adapters: Mailpit (local, E2E, CI), Resend (production), memory (tests). */
-export interface Mailer {
+/**
+ * Sends email. Adapters live in `adapters/`: Mailpit (local, E2E, CI), Resend (production) and
+ * memory (tests).
+ */
+export type Mailer = {
   send(message: MailMessage): Promise<void>
 }
 

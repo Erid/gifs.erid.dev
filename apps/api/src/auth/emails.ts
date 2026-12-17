@@ -1,5 +1,5 @@
 import { html } from "hono/html"
-import type { MailMessage } from "./mailer"
+import type { MailMessage } from "../mail/mailer"
 
 /** The link that sets a new password. Expires after an hour (Better Auth's default). */
 export function resetPasswordEmail(to: string, url: string): MailMessage {

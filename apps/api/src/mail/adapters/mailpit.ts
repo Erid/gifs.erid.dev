@@ -1,4 +1,4 @@
-import { MailDeliveryError, type Mailer } from "./mailer"
+import { MailDeliveryError, type Mailer } from "../mailer"
 
 /**
  * Sends through Mailpit's HTTP API, which works inside Workers (SMTP does not).

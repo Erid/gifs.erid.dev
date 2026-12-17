@@ -1,4 +1,4 @@
-import { MailDeliveryError, type Mailer } from "./mailer"
+import { MailDeliveryError, type Mailer } from "../mailer"
 
 /**
  * Sends through Resend's HTTP API in production. `from` must use the domain verified in Resend.

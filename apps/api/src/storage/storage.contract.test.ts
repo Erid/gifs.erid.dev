@@ -1,8 +1,8 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { getPlatformProxy } from "wrangler"
 import type { FileStorage } from "./file-storage"
-import { createMemoryStorage } from "./memory-storage"
-import { createR2Storage } from "./r2-storage"
+import { createMemoryStorage } from "./adapters/memory"
+import { createR2Storage } from "./adapters/r2"
 
 // The same behaviour is required of every adapter. R2 comes from wrangler's local simulation of
 // the GIFS binding in wrangler.jsonc; `persist: false` keeps it away from developer data.

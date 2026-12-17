@@ -4,7 +4,7 @@ import { inject } from "vitest"
 import { makeGif, padGifTo } from "../../../test/gif-fixtures"
 import { createTestApp, request, signUp, uploadGif, type GifItem } from "../../../test/helpers"
 import type { FileStorage } from "../../storage/file-storage"
-import { createMemoryStorage } from "../../storage/memory-storage"
+import { createMemoryStorage } from "../../storage/adapters/memory"
 
 const storage = createMemoryStorage()
 const app = createTestApp(storage)

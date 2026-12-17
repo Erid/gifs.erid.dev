@@ -1,12 +1,12 @@
 import { createApp } from "./app"
 import { type Config, parseConfig } from "./config"
 import { createDb } from "./db/client"
-import { createMailpitMailer } from "./mail/mailpit-mailer"
-import { createResendMailer } from "./mail/resend-mailer"
+import { createMailpitMailer } from "./mail/adapters/mailpit"
+import { createResendMailer } from "./mail/adapters/resend"
 import { createGifRepository } from "./features/gifs/repository"
 import { sweepOrphanedObjects } from "./features/gifs/sweep"
-import { createCloudflareRateLimiter } from "./rate-limit/cloudflare-rate-limiter"
-import { createR2Storage } from "./storage/r2-storage"
+import { createCloudflareRateLimiter } from "./rate-limit/adapters/cloudflare"
+import { createR2Storage } from "./storage/adapters/r2"
 
 // Cloudflare Workers entry point: the only place that reads Cloudflare's `env`.
 // The app is built once per isolate; per-request resources are created inside it.

@@ -1,8 +1,8 @@
 import type { Context } from "hono"
 import { defineMiddleware } from "hono/handler"
-import type { RateLimiters } from "../rate-limit/rate-limiter"
-import type { AppEnv } from "./app-env"
-import { errorBody } from "./errors"
+import type { RateLimiters } from "./rate-limiter"
+import type { AppEnv } from "../http/app-env"
+import { errorBody } from "../http/errors"
 
 /** The longest window any adapter uses, so clients never retry too early. */
 const RETRY_AFTER_SECONDS = 60

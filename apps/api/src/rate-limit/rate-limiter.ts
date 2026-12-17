@@ -1,5 +1,5 @@
 /**
- * Decides whether one more request for `key` may proceed. Adapters live next to this file; the
+ * Decides whether one more request for `key` may proceed. Adapters live in `adapters/`; the
  * runtime entry point (worker.ts) picks one per limit.
  */
 export type RateLimiter = {

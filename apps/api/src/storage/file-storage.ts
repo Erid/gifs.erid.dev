@@ -1,5 +1,5 @@
 /**
- * Private object storage used by features. Adapters live next to this file; the runtime entry
+ * Private object storage used by features. Adapters live in `adapters/`; the runtime entry
  * point (worker.ts) picks one. Keys are opaque and never leave the server.
  */
 export type FileStorage = {

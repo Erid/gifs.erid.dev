@@ -1,4 +1,4 @@
-import type { FileStorage } from "./file-storage"
+import type { FileStorage } from "../file-storage"
 
 type MemoryObject = { bytes: Uint8Array; uploadedAt: Date }
 

@@ -1,4 +1,4 @@
-import type { RateLimiter } from "./rate-limiter"
+import type { RateLimiter } from "../rate-limiter"
 
 /** `RateLimiter` for tests: allows `limit` requests per key and never resets. */
 export function createMemoryRateLimiter({ limit }: { limit: number }): RateLimiter {

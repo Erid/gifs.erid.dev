@@ -3,11 +3,11 @@ import { inject } from "vitest"
 import { createApp } from "../src/app"
 import type { Config } from "../src/config"
 import type { Mailer } from "../src/mail/mailer"
-import { createMemoryMailer } from "../src/mail/memory-mailer"
-import { createMemoryRateLimiter } from "../src/rate-limit/memory-rate-limiter"
+import { createMemoryMailer } from "../src/mail/adapters/memory"
+import { createMemoryRateLimiter } from "../src/rate-limit/adapters/memory"
 import type { RateLimiters } from "../src/rate-limit/rate-limiter"
 import type { FileStorage } from "../src/storage/file-storage"
-import { createMemoryStorage } from "../src/storage/memory-storage"
+import { createMemoryStorage } from "../src/storage/adapters/memory"
 
 export const testConfig: Config = {
   databaseUrl: inject("databaseUrl"),

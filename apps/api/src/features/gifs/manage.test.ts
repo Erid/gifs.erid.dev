@@ -3,9 +3,9 @@ import { describe, expect, inject, it } from "vitest"
 import { makeGif } from "../../../test/gif-fixtures"
 import { createTestApp, request, signUp, uploadGif, type GifItem } from "../../../test/helpers"
 import { createDb } from "../../db/client"
-import { createMemoryRateLimiter } from "../../rate-limit/memory-rate-limiter"
+import { createMemoryRateLimiter } from "../../rate-limit/adapters/memory"
 import type { FileStorage } from "../../storage/file-storage"
-import { createMemoryStorage } from "../../storage/memory-storage"
+import { createMemoryStorage } from "../../storage/adapters/memory"
 import { gifs } from "./schema"
 
 const app = createTestApp()
