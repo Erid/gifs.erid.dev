@@ -5,7 +5,7 @@ import { useNavigate } from "react-router"
 import { toast } from "sonner"
 import { describeError } from "../../api/describe-error"
 import { authClient, recheckSession } from "@/api/auth-client"
-import { FieldError, PasswordInput } from "../auth/auth-form"
+import { FieldError, PasswordInput } from "@/components/FormFields"
 import { errorCode, failureOf } from "@/api/auth-errors"
 import {
   AlertDialog,

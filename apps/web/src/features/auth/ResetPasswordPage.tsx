@@ -4,16 +4,9 @@ import { Link, useNavigate, useSearchParams } from "react-router"
 import { toast } from "sonner"
 import { describeError } from "../../api/describe-error"
 import { authClient } from "@/api/auth-client"
-import {
-  AuthLayout,
-  describedBy,
-  FieldError,
-  FormAlert,
-  newPasswordProblem,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  PasswordInput,
-} from "./auth-form"
+import { AuthLayout } from "./AuthLayout"
+import { describedBy, FieldError, FormAlert, PasswordInput } from "@/components/FormFields"
+import { newPasswordProblem, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./password"
 import { errorCode, failureOf } from "@/api/auth-errors"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"

@@ -3,16 +3,9 @@ import { useId, useRef, useState, type SubmitEvent } from "react"
 import { Link, useLocation, useNavigate } from "react-router"
 import { describeError } from "../../api/describe-error"
 import { authClient } from "@/api/auth-client"
-import {
-  AuthLayout,
-  describedBy,
-  FieldError,
-  FormAlert,
-  newPasswordProblem,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  PasswordInput,
-} from "./auth-form"
+import { AuthLayout } from "./AuthLayout"
+import { describedBy, FieldError, FormAlert, PasswordInput } from "@/components/FormFields"
+import { newPasswordProblem, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./password"
 import { errorCode, failureOf } from "@/api/auth-errors"
 import { isUsernameTaken, USERNAME_HINT, USERNAME_TAKEN, usernameProblem } from "./username"
 import { Button } from "@/components/ui/button"

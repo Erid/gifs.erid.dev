@@ -4,14 +4,12 @@ import { useId, useRef, useState, type SubmitEvent } from "react"
 import { toast } from "sonner"
 import { describeError } from "../../api/describe-error"
 import { authClient } from "@/api/auth-client"
+import { describedBy, FieldError, PasswordInput } from "@/components/FormFields"
 import {
-  describedBy,
-  FieldError,
   newPasswordProblem,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
-  PasswordInput,
-} from "../auth/auth-form"
+} from "@/features/auth/password"
 import { errorCode, failureOf } from "@/api/auth-errors"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"

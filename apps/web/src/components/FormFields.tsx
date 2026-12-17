@@ -1,41 +1,9 @@
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { useState, type ReactNode, type RefObject } from "react"
-import { LogoMark } from "@/components/LogoMark"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 
-export const PASSWORD_MIN_LENGTH = 8
-export const PASSWORD_MAX_LENGTH = 128
-
-type AuthLayoutProps = {
-  title: string
-  description: ReactNode
-  children: ReactNode
-  footer?: ReactNode
-}
-
-/** The centred card that every signed-out screen uses: sign-in, sign-up and password reset. */
-export function AuthLayout({ title, description, children, footer }: AuthLayoutProps) {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-muted/40 p-4">
-      <p className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
-        <LogoMark />
-        GIF Share
-      </p>
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <h1 className="font-heading text-xl font-semibold">{title}</h1>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-        {footer && (
-          <CardFooter className="justify-center text-muted-foreground">{footer}</CardFooter>
-        )}
-      </Card>
-    </main>
-  )
-}
+// Form pieces shared by the signed-out screens and the settings page.
 
 /** A form-level failure, read out as soon as it appears. */
 export function FormAlert({ children }: { children?: ReactNode }) {
@@ -100,18 +68,6 @@ export function PasswordInput({
       </Button>
     </div>
   )
-}
-
-/** The problem with a new password, if any. Mirrors the API's limits. */
-export function newPasswordProblem(password: string): string | undefined {
-  if (!password) return "Enter a password."
-  if (password.length < PASSWORD_MIN_LENGTH) {
-    return `Use at least ${PASSWORD_MIN_LENGTH} characters for your password.`
-  }
-  if (password.length > PASSWORD_MAX_LENGTH) {
-    return `Use at most ${PASSWORD_MAX_LENGTH} characters for your password.`
-  }
-  return undefined
 }
 
 /** Joins the ids of whichever descriptions are present. */
