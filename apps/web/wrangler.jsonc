@@ -1,6 +1,7 @@
 // The web app on Cloudflare Workers: the SPA as static assets, and a small Worker
 // (worker/index.ts) that server-renders share pages. `@cloudflare/vite-plugin` runs it inside
 // `vite dev` and builds it with `vite build`; `pnpm release` deploys the production environment.
+// The Worker names keep the original gif-share prefix, like apps/api/wrangler.jsonc.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "gif-share-web",

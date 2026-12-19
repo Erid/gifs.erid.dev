@@ -1,5 +1,6 @@
 # Local dependencies only. The API and web app run with `pnpm dev`.
-# A fixed project name, so every checkout of this repository shares the same containers.
+# A fixed project name, so every checkout of this repository shares the same containers. It keeps
+# the pre-Loopshelf name, because the name prefixes the database volume.
 name: gif-share
 services:
   db:

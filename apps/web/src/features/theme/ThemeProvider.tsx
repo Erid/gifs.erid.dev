@@ -10,7 +10,10 @@ type ThemeState = {
   setTheme: (theme: Theme) => void
 }
 
-/** Read by the inline script in index.html too, so both agree on the saved choice. */
+/**
+ * Read by the inline script in index.html too, so both agree on the saved choice. Keeps the
+ * pre-Loopshelf name, so themes people already saved still apply.
+ */
 export const THEME_STORAGE_KEY = "gif-share-theme"
 
 const ThemeContext = createContext<ThemeState | null>(null)

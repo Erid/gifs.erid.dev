@@ -76,7 +76,7 @@ describe("ResetPasswordPage", () => {
     await userEvent.type(screen.getByLabelText("Confirm new password"), "new-horse-22")
     await userEvent.click(screen.getByRole("button", { name: "Set new password" }))
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Can’t reach GIF Share")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can’t reach Loopshelf")
     expect(screen.getByLabelText("New password")).toHaveValue("new-horse-22")
   })
 })

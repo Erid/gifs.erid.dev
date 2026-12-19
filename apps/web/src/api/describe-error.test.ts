@@ -32,7 +32,7 @@ describe("describeError", () => {
 
   it("explains a busy service and hides other server failures", () => {
     expect(describeError(new ApiError(503, "STORAGE_UNAVAILABLE", "R2 down"))).toBe(
-      "GIF Share is busy right now. Try again in a moment.",
+      "Loopshelf is busy right now. Try again in a moment.",
     )
     expect(describeError(new ApiError(500, "INTERNAL", "stack trace"))).toBe(
       "Something went wrong. Try again.",

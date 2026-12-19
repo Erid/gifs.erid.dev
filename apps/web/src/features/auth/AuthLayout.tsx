@@ -15,7 +15,7 @@ export function AuthLayout({ title, description, children, footer }: AuthLayoutP
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-muted/40 p-4">
       <p className="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
         <LogoMark />
-        GIF Share
+        Loopshelf
       </p>
       <Card className="w-full max-w-sm">
         <CardHeader>

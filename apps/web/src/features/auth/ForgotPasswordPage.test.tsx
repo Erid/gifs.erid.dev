@@ -43,7 +43,7 @@ describe("ForgotPasswordPage", () => {
     await userEvent.type(screen.getByLabelText("Email"), "ada@example.com")
     await userEvent.click(screen.getByRole("button", { name: "Send reset link" }))
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Can’t reach GIF Share")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can’t reach Loopshelf")
     expect(screen.getByRole("button", { name: "Send reset link" })).toBeEnabled()
   })
 })

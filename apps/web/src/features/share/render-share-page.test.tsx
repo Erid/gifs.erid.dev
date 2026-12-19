@@ -14,7 +14,7 @@ const themeScript = "document.documentElement.classList.toggle('dark', true)"
 const template = `<!doctype html>
 <html lang="en">
   <head>
-    <title>GIF Share</title>
+    <title>Loopshelf</title>
     <script>${themeScript}</script>
   </head>
   <body>
@@ -41,8 +41,8 @@ describe("renderSharePage", () => {
     expect(request.url).toBe(`http://api.test/shares/${token}`)
 
     const page = await response.text()
-    expect(page).toContain("<title>party · GIF Share</title>")
-    expect(page).not.toContain("<title>GIF Share</title>")
+    expect(page).toContain("<title>party · Loopshelf</title>")
+    expect(page).not.toContain("<title>Loopshelf</title>")
     expect(page).toContain('<meta property="og:title" content="party" />')
     expect(page).toContain(`<meta property="og:url" content="${url}" />`)
     expect(page).toContain(`<meta property="og:image" content="${sharedGif.imageUrl}" />`)
@@ -67,7 +67,7 @@ describe("renderSharePage", () => {
 
     expect(page).not.toContain("<script>alert(1)")
     expect(page).toContain(
-      "<title>&quot;&gt;&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; $&amp; $&#39; · GIF Share</title>",
+      "<title>&quot;&gt;&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; $&amp; $&#39; · Loopshelf</title>",
     )
     expect(page).toContain(
       'content="&quot;&gt;&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt; $&amp; $&#39;"',
@@ -98,7 +98,7 @@ describe("renderSharePage", () => {
 
     expect(response.status).toBe(404)
     const page = await response.text()
-    expect(page).toContain("<title>Link not available · GIF Share</title>")
+    expect(page).toContain("<title>Link not available · Loopshelf</title>")
     expect(page).toContain("This link doesn’t work anymore")
     expect(page).not.toContain("og:image")
   })

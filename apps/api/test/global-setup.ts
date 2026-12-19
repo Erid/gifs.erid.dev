@@ -9,7 +9,7 @@ declare module "vitest" {
 
 /** Gives the API tests their own migrated database and drops it after the run. */
 export default async function setup(project: TestProject) {
-  const database = await createThrowawayDatabase("gifshare_test")
+  const database = await createThrowawayDatabase("loopshelf_test")
   project.provide("databaseUrl", database.url)
   return database.drop
 }

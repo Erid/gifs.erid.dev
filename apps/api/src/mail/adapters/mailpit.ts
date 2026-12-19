@@ -2,7 +2,7 @@ import { MailDeliveryError, type Mailer } from "../mailer"
 
 /**
  * Sends through Mailpit's HTTP API, which works inside Workers (SMTP does not).
- * `from` is a display address such as `GIF Share <no-reply@example.test>`.
+ * `from` is a display address such as `Loopshelf <no-reply@example.test>`.
  * See https://mailpit.axllent.org/docs/api-v1/view.html#post-/api/v1/send
  */
 export function createMailpitMailer({ url, from }: { url: string; from: string }): Mailer {

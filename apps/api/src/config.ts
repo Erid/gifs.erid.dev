@@ -16,7 +16,7 @@ const configSchema = z
     webOrigin: env.WEB_ORIGIN,
     /** Public base URL of this API, used for auth callbacks and shared images. */
     publicOrigin: env.PUBLIC_ORIGIN,
-    /** Sender of account emails, such as `GIF Share <no-reply@mail.example.com>`. */
+    /** Sender of account emails, such as `Loopshelf <no-reply@mail.example.com>`. */
     mailFrom: env.MAIL_FROM,
   }))
 

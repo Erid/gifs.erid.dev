@@ -22,7 +22,7 @@ describe("email verification", () => {
     const { email, cookie } = await signUp(app)
     expect(await emailVerified(cookie)).toBe(false)
 
-    const link = linkIn(mailTo(email, "Confirm your GIF Share email"))
+    const link = linkIn(mailTo(email, "Confirm your Loopshelf email"))
     expect(link.origin + link.pathname).toBe(`${testConfig.publicOrigin}/auth/verify-email`)
 
     const response = await request(app, link.pathname + link.search)
@@ -43,7 +43,7 @@ describe("email verification", () => {
         callbackURL: "/x",
       }),
     })
-    const link = linkIn(mailTo(email, "Confirm your GIF Share email"))
+    const link = linkIn(mailTo(email, "Confirm your Loopshelf email"))
     expect(link.searchParams.get("callbackURL")).toBe(`${testConfig.webOrigin}/?verified=1`)
   })
 
@@ -85,7 +85,7 @@ describe("password reset", () => {
     const { email, password, cookie } = await signUp(app)
     expect((await requestReset(email)).status).toBe(200)
 
-    const link = linkIn(mailTo(email, "Reset your GIF Share password"))
+    const link = linkIn(mailTo(email, "Reset your Loopshelf password"))
     expect(link.origin + link.pathname).toBe(`${testConfig.webOrigin}/reset-password`)
     const reset = await request(app, "/auth/reset-password", {
       method: "POST",

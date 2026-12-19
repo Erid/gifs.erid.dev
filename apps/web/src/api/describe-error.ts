@@ -1,6 +1,6 @@
 import { ApiError } from "./client"
 
-export const OFFLINE_MESSAGE = "Can’t reach GIF Share. Check your connection and try again."
+export const OFFLINE_MESSAGE = "Can’t reach Loopshelf. Check your connection and try again."
 const FALLBACK_MESSAGE = "Something went wrong. Try again."
 
 /**
@@ -11,7 +11,7 @@ export function describeError(error: unknown): string {
   if (isNetworkError(error)) return OFFLINE_MESSAGE
   if (error instanceof ApiError) {
     if (error.status === 429) return tooManyRequests(error.retryAfterSeconds)
-    if (error.status === 503) return "GIF Share is busy right now. Try again in a moment."
+    if (error.status === 503) return "Loopshelf is busy right now. Try again in a moment."
     if (error.status >= 500) return FALLBACK_MESSAGE
     return error.message
   }

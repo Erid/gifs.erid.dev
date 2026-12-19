@@ -99,7 +99,7 @@ export function AuthPage() {
 
   return (
     <AuthLayout
-      title={isSignUp ? "Create your account" : "Sign in to GIF Share"}
+      title={isSignUp ? "Create your account" : "Sign in to Loopshelf"}
       description={
         isSignUp ? "Upload, tag and share your GIFs." : "Welcome back. Sign in to see your GIFs."
       }

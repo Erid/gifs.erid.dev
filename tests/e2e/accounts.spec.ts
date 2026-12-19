@@ -10,7 +10,7 @@ test("confirms the email from its link, then resets a forgotten password by emai
   await expect(banner).toBeVisible()
 
   // The link verifies on the API and returns to the library with a confirmation.
-  const verify = await linkFromEmail(account.email, "Confirm your GIF Share email")
+  const verify = await linkFromEmail(account.email, "Confirm your Loopshelf email")
   await page.goto(verify.href)
   await expect(page.getByText("Email confirmed. Thanks!")).toBeVisible()
   await expect(banner).toBeHidden()
@@ -24,7 +24,7 @@ test("confirms the email from its link, then resets a forgotten password by emai
   await page.getByRole("button", { name: "Send reset link" }).click()
   await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible()
 
-  const reset = await linkFromEmail(account.email, "Reset your GIF Share password")
+  const reset = await linkFromEmail(account.email, "Reset your Loopshelf password")
   const newPassword = `new-${crypto.randomUUID()}`
   await page.goto(reset.href)
   await page.getByLabel("New password", { exact: true }).fill(newPassword)
@@ -75,7 +75,7 @@ test("renames the account and changes the password, signing out the other device
   await expect(devices.getByRole("listitem")).toHaveCount(1)
 
   await otherDevice.reload()
-  await expect(otherDevice.getByRole("heading", { name: "Sign in to GIF Share" })).toBeVisible()
+  await expect(otherDevice.getByRole("heading", { name: "Sign in to Loopshelf" })).toBeVisible()
   await otherDevice.context().close()
 })
 
@@ -104,7 +104,7 @@ test.describe("deleting an account", () => {
     await dialog.getByLabel("Password", { exact: true }).fill(account.password)
     await dialog.getByRole("button", { name: "Delete account" }).click()
     await expect(page.getByText("Your account and its GIFs were deleted.")).toBeVisible()
-    await expect(page.getByRole("heading", { name: "Sign in to GIF Share" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Sign in to Loopshelf" })).toBeVisible()
 
     // The link is dead at once, and the old credentials no longer work.
     expect((await visitor.goto(shareUrl))?.status()).toBe(404)

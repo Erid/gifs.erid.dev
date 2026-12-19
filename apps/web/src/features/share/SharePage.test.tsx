@@ -53,7 +53,7 @@ describe("SharePage", () => {
       "href",
       sharedGif.downloadUrl,
     )
-    expect(screen.getByRole("link", { name: "GIF Share" })).toHaveAttribute("href", "/")
+    expect(screen.getByRole("link", { name: "Loopshelf" })).toHaveAttribute("href", "/")
   })
 
   it("leaves the tag list out when there are none", async () => {

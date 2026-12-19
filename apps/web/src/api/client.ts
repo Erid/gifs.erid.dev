@@ -4,7 +4,7 @@ import { apiUrl } from "@/config"
 import { recheckSession } from "./auth-client"
 
 /**
- * Typed client for the GIF Share API. Sends the session cookie with every request, and asks the
+ * Typed client for the Loopshelf API. Sends the session cookie with every request, and asks the
  * auth client to re-check the session when the API answers 401, so an expired session signs out.
  */
 export const api = hc<AppType>(apiUrl, {

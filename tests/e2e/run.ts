@@ -29,8 +29,8 @@ process.exit(exitCode)
 
 /** Creates the throwaway database and storage folder, runs Playwright, and always removes both. */
 async function runWithIsolatedData(args: string[]): Promise<number> {
-  const database = await createThrowawayDatabase("gifshare_e2e")
-  const storageDir = await mkdtemp(join(tmpdir(), "gifshare-e2e-storage-"))
+  const database = await createThrowawayDatabase("loopshelf_e2e")
+  const storageDir = await mkdtemp(join(tmpdir(), "loopshelf-e2e-storage-"))
   try {
     return await runPlaywright(args, {
       E2E_DATABASE_URL: database.url,

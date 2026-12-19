@@ -137,7 +137,7 @@ async function expectShared(
   expect((await visitor.goto(url))?.status()).toBe(200)
   await expect(visitor.getByRole("heading", { name })).toBeVisible()
   await expect(visitor.getByRole("list", { name: "Tags" }).getByRole("listitem")).toHaveText(tags)
-  await expect(visitor.getByRole("link", { name: "GIF Share" })).toHaveAttribute("href", "/")
+  await expect(visitor.getByRole("link", { name: "Loopshelf" })).toHaveAttribute("href", "/")
   const image = visitor.getByRole("img", { name })
   await expect
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))

@@ -50,7 +50,7 @@ export function createApp(deps: AppDeps) {
   app.doc31("/openapi.json", {
     openapi: "3.1.0",
     info: {
-      title: "GIF Share API",
+      title: "Loopshelf API",
       version: "1.0.0",
       description: "Authentication endpoints are documented separately at /auth/reference.",
     },

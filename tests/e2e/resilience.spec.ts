@@ -24,7 +24,7 @@ test("a failed save rolls back the library and keeps the typed name", async () =
   await dialog.getByLabel("Name").fill("Never saved")
   await dialog.getByRole("button", { name: "Save" }).click()
 
-  await expect(dialog.getByRole("alert")).toContainText("Couldn't save: Can’t reach GIF Share")
+  await expect(dialog.getByRole("alert")).toContainText("Couldn't save: Can’t reach Loopshelf")
   await expect(dialog.getByLabel("Name")).toHaveValue("Never saved")
 
   // The modal hides the library from assistive tech, so check the rollback once it closes.

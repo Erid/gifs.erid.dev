@@ -9,13 +9,13 @@ export const FIXTURE_API_PATH = "/storybook-api"
 const FIXTURE_FILES = ["sunrise", "checkers", "pulse"]
 
 /**
- * A read-only stand-in for the GIF Share API, served by Storybook's dev server and by the story
+ * A read-only stand-in for the Loopshelf API, served by Storybook's dev server and by the story
  * tests' browser, so stories render the real components (session, list, editor, images) with no
  * backend and no network. Anything that would change data is refused.
  */
 export function fixtureApi(): Plugin {
   return {
-    name: "gif-share-fixture-api",
+    name: "loopshelf-fixture-api",
     // An expression, not a string: the auth client wants an absolute URL, and the origin is
     // only known in the browser.
     config: () => ({

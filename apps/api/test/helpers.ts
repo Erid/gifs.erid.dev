@@ -14,7 +14,7 @@ export const testConfig: Config = {
   authSecret: "test-secret-that-is-at-least-32-characters-long",
   webOrigin: "http://localhost:5173",
   publicOrigin: "http://localhost:8787",
-  mailFrom: "GIF Share <no-reply@gif-share.test>",
+  mailFrom: "Loopshelf <no-reply@loopshelf.test>",
 }
 
 /** Limits high enough that only tests about rate limiting ever reach them. */

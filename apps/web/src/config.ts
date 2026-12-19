@@ -1,4 +1,4 @@
-/** Base URL of the GIF Share API. Set VITE_API_URL at build time. */
+/** Base URL of the Loopshelf API. Set VITE_API_URL at build time. */
 export const apiUrl: string = readApiUrl()
 
 function readApiUrl(): string {

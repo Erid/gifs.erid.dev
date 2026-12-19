@@ -62,7 +62,7 @@ export function ProfileSection({ user }: { user: NamedUser }) {
   }
 
   return (
-    <SettingsCard title="Profile" description="Your username is what GIF Share shows for you.">
+    <SettingsCard title="Profile" description="Your username is what Loopshelf shows for you.">
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <div className="space-y-1.5">
           <Label htmlFor={ids.username}>Username</Label>

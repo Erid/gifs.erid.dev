@@ -17,7 +17,7 @@ describe("Mailpit mailer", () => {
     const fetch = stubFetch(200)
     const mailer = createMailpitMailer({
       url: "http://127.0.0.1:8025",
-      from: "GIF Share <no-reply@gif-share.test>",
+      from: "Loopshelf <no-reply@loopshelf.test>",
     })
 
     await mailer.send(message)
@@ -25,7 +25,7 @@ describe("Mailpit mailer", () => {
     const [url, init] = firstCall(fetch)
     expect(String(url)).toBe("http://127.0.0.1:8025/api/v1/send")
     expect(JSON.parse(init.body)).toEqual({
-      From: { Email: "no-reply@gif-share.test", Name: "GIF Share" },
+      From: { Email: "no-reply@loopshelf.test", Name: "Loopshelf" },
       To: [{ Email: "reader@example.test" }],
       Subject: "Reset your password",
       Text: "Open https://example.test/reset",
@@ -51,7 +51,7 @@ describe("Mailpit mailer", () => {
 describe("Resend mailer", () => {
   it("posts the message to Resend with the API key as a bearer token", async () => {
     const fetch = stubFetch(200)
-    const mailer = createResendMailer({ apiKey: "re_test", from: "GIF Share <no-reply@a.test>" })
+    const mailer = createResendMailer({ apiKey: "re_test", from: "Loopshelf <no-reply@a.test>" })
 
     await mailer.send(message)
 
@@ -59,7 +59,7 @@ describe("Resend mailer", () => {
     expect(url).toBe("https://api.resend.com/emails")
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer re_test")
     expect(JSON.parse(init.body)).toEqual({
-      from: "GIF Share <no-reply@a.test>",
+      from: "Loopshelf <no-reply@a.test>",
       to: ["reader@example.test"],
       subject: "Reset your password",
       text: "Open https://example.test/reset",

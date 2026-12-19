@@ -158,7 +158,7 @@ describe("AuthPage", () => {
     await userEvent.type(screen.getByLabelText("Password"), "whatever-1")
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }))
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Can’t reach GIF Share")
+    expect(await screen.findByRole("alert")).toHaveTextContent("Can’t reach Loopshelf")
     expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled()
   })
 })

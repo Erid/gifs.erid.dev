@@ -38,7 +38,7 @@ describe("routes", () => {
 
   it("sends signed-out visitors from the library to sign in", () => {
     renderAt("/")
-    expect(screen.getByRole("heading", { name: "Sign in to GIF Share" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Sign in to Loopshelf" })).toBeInTheDocument()
   })
 
   it("sends signed-in users from sign-in to their library", () => {

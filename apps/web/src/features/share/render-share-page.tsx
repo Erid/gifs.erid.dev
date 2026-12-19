@@ -70,7 +70,7 @@ function previewTags(gif: SharedGif, url: URL): string {
   const pageUrl = `${url.origin}${url.pathname}`
   const description = gif.tags.join(" · ")
   const tags: [string, string, string | number | null][] = [
-    ["property", "og:site_name", "GIF Share"],
+    ["property", "og:site_name", "Loopshelf"],
     ["property", "og:type", "website"],
     ["property", "og:title", gif.name],
     ["property", "og:url", pageUrl],
@@ -83,7 +83,7 @@ function previewTags(gif: SharedGif, url: URL): string {
     ["property", "og:description", description || null],
   ]
   return [
-    `<title>${escapeHtml(gif.name)} · GIF Share</title>`,
+    `<title>${escapeHtml(gif.name)} · Loopshelf</title>`,
     ...privacyTags(),
     ...tags.flatMap(([kind, key, content]) =>
       content === null ? [] : [`<meta ${kind}="${key}" content="${escapeHtml(content)}" />`],
@@ -92,7 +92,7 @@ function previewTags(gif: SharedGif, url: URL): string {
 }
 
 function deadLinkTags(): string {
-  return ["<title>Link not available · GIF Share</title>", ...privacyTags()].join("\n    ")
+  return ["<title>Link not available · Loopshelf</title>", ...privacyTags()].join("\n    ")
 }
 
 /** Shared GIFs stay out of search results, and the token never leaves in a Referer. */
