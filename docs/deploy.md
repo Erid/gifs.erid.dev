@@ -58,7 +58,7 @@ pnpm services:up   # pnpm check runs the tests against local Postgres
 pnpm release
 ```
 
-`pnpm release` refuses to run with uncommitted changes, runs `pnpm check`, then hands over to `scripts/deploy.sh`, which the deploy job runs too. That script refuses the placeholder Hyperdrive ID or a missing or pooled `DATABASE_URL`, then:
+`pnpm release` refuses to run with uncommitted changes, runs `pnpm check`, then hands over to `scripts/deploy.sh`, which the deploy job runs too. That script refuses the placeholder Hyperdrive ID, a missing or pooled `DATABASE_URL` or a wrangler that isn't signed in to Cloudflare, then:
 
 1. applies pending migrations to Neon over the direct connection string;
 2. deploys the API (`wrangler deploy --env production`);

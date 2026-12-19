@@ -16,6 +16,7 @@ API_URL=https://api.gifs.erid.dev
 main() {
   require_direct_database_url "${DATABASE_URL:-}" "the DATABASE_URL environment variable"
   require_hyperdrive_id
+  require_cloudflare_login
 
   echo "Deploying $(git rev-parse --short HEAD): $(git log -1 --format=%s)"
   # Migrations go first, so new code never meets an old schema. Keep them additive (docs/deploy.md).
@@ -34,6 +35,12 @@ require_hyperdrive_id() {
   if grep -q '00000000000000000000000000000000' apps/api/wrangler.jsonc; then
     fail "Paste the Hyperdrive ID from 'pnpm release:bootstrap' into apps/api/wrangler.jsonc."
   fi
+}
+
+# Checked before migrating, so a deploy that can't reach Cloudflare leaves the database alone.
+require_cloudflare_login() {
+  pnpm --dir apps/api exec wrangler whoami --json >/dev/null 2>&1 ||
+    fail "Sign wrangler in: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in CI, 'wrangler login' locally."
 }
 
 step() {
