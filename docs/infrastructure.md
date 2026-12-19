@@ -34,15 +34,16 @@ Cost: Workers Paid ($5/month) covers both Workers, Hyperdrive and the rate limit
 
 ## Secrets and where they live
 
-| Value                      | Stored                                                                   | Who can read it                          |
-| -------------------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
-| `BETTER_AUTH_SECRET`       | Cloudflare Worker secret                                                 | Only the running Worker                  |
-| Neon connection string     | Hyperdrive config (encrypted) and `apps/api/.prod.vars`                  | Hyperdrive; your machine, for migrations |
-| `RESEND_API_KEY`           | Cloudflare Worker secret, copied by bootstrap from `apps/api/.prod.vars` | The running Worker; your machine         |
-| Hyperdrive ID, bucket name | `apps/api/wrangler.jsonc` (committed)                                    | Anyone; useless outside the account      |
-| Users' sessions and tokens | Neon `session` table                                                     | The API                                  |
+| Value                      | Stored                                                                                       | Who can read it                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`       | Cloudflare Worker secret                                                                     | Only the running Worker                                              |
+| Neon connection string     | Hyperdrive config (encrypted), `apps/api/.prod.vars`, GitHub `production` environment secret | Hyperdrive; your machine and the deploy job, for migrations          |
+| `RESEND_API_KEY`           | Cloudflare Worker secret, copied by bootstrap from `apps/api/.prod.vars`                     | The running Worker; your machine                                     |
+| Hyperdrive ID, bucket name | `apps/api/wrangler.jsonc` (committed)                                                        | Anyone; useless outside the account                                  |
+| Users' sessions and tokens | Neon `session` table                                                                         | The API                                                              |
+| Cloudflare API token       | GitHub `production` environment secret                                                       | The deploy job on `main`; can deploy Workers, not read their secrets |
 
-The repository and CI hold no production secret.
+The repository holds no production secret. In CI, only the deploy job sees secrets: GitHub hands the `production` environment to `main` alone, so pull requests, forks included, never reach them.
 
 ## Seams: what is tied to Cloudflare
 
@@ -56,8 +57,8 @@ The application doesn't know where it runs. Runtime-specific code is limited to 
 | File storage       | `apps/api/src/storage/adapters/r2.ts`                      | `FileStorage`                   |
 | Rate limiting      | `apps/api/src/rate-limit/adapters/cloudflare.ts`           | `RateLimiter`                   |
 | Resources, domains | `apps/api/wrangler.jsonc`, `apps/web/wrangler.jsonc`       | nothing                         |
-| Release commands   | `scripts/release.sh`, `scripts/release-bootstrap.sh`       | nothing                         |
+| Release commands   | `scripts/deploy.sh`, `release.sh`, `release-bootstrap.sh`  | nothing                         |
 
-**Switching the deploy tool (for example to SST):** add an `sst.config.ts` declaring the same two Workers, bucket, Hyperdrive config, rate limits, cron and domains. Then make `pnpm release` call `sst deploy` instead of the two `wrangler deploy` steps, and drop `env.production` from `apps/api/wrangler.jsonc`, keeping the top level for `wrangler dev`. Application code, migrations and tests don't change. We chose wrangler alone for now because it already describes every binding, and `wrangler dev` runs the same file locally. SST would describe them a second time and add its own state.
+**Switching the deploy tool (for example to SST):** add an `sst.config.ts` declaring the same two Workers, bucket, Hyperdrive config, rate limits, cron and domains. Then make `scripts/deploy.sh` call `sst deploy` instead of the two `wrangler deploy` steps, and drop `env.production` from `apps/api/wrangler.jsonc`, keeping the top level for `wrangler dev`. Application code, migrations and tests don't change. We chose wrangler alone for now because it already describes every binding, and `wrangler dev` runs the same file locally. SST would describe them a second time and add its own state.
 
 **Leaving Cloudflare (for example Node on a container host):** write a Node entry point next to `worker.ts` that builds `createApp` with an S3 `FileStorage`, a Postgres or Redis `RateLimiter`, a scheduler that calls `sweepOrphanedObjects`, and a regular `DATABASE_URL` (Neon's pooled host works there). Routes, auth, the repository and the web app stay as they are. The web app needs a new `VITE_API_URL` and a small server for `/s/*` that calls `renderSharePage` with a plain `fetch` and the built `index.html`, serving every other path as a file.

@@ -1,16 +1,14 @@
-# GIF Share
+# Loopshelf
 
 A private GIF library with opt-in public links. Sign in with email and password, drop several GIFs onto the library, and search by name or tag. A shared URL opens a small page with the GIF and a link preview, and stays valid through edits. Deleting the GIF revokes the link.
 
 **Live at https://gifs.erid.dev** (API at https://api.gifs.erid.dev).
 
-**Status — complete.** Every phase in the [delivery plan](docs/plan.md) has passed its exit check. Accounts with usernames, email confirmation, password reset by email and a settings page (username, password, signed-in devices, account deletion); private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally, with account email caught by a local Mailpit inbox. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitLab CI cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed with one command.
+**What it does.** Accounts with usernames, email confirmation, password reset by email and a settings page (username, password, signed-in devices, account deletion); private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally, with account email caught by a local Mailpit inbox. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitHub Actions cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed on every push to `main`.
 
 ## Demo video
 
-A recorded tour of the finished app: [docs/demo/demo.mp4](docs/demo/demo.mp4) (about 3 minutes). GitLab plays it inline below; if it doesn't play, download it from that link.
-
-![GIF Share demo](docs/demo/demo.mp4)
+A recorded tour of the app: [docs/demo/demo.mp4](docs/demo/demo.mp4) (about 3 minutes). GitHub doesn't play videos stored in the repository inline, so open the link to watch or download it. The recording predates the Loopshelf name.
 
 The recording has some visual artifacts caused by the screen recorder, not by the app. To try the app yourself, use the [live site](https://gifs.erid.dev) and the [five-minute walkthrough](#five-minute-walkthrough) below.
 
@@ -60,8 +58,8 @@ Stop the dev servers with Ctrl+C. `pnpm services:down` stops Postgres and Mailpi
 | `pnpm --filter api sweep`          | Run the hourly orphan sweep now, against a running `pnpm dev`                                   |
 | `pnpm admin:grant <email>`         | Make an existing local account an admin (`--production` for Neon). Admin endpoints are API-only |
 | `pnpm e2e`                         | Playwright journeys in Chromium against isolated data (see below)                               |
-| `pnpm e2e --grep @smoke`           | Only the quick smoke journey, as merge requests run it                                          |
-| `pnpm release`                     | Check, migrate Neon and deploy both apps to production ([deploy guide](docs/deploy.md))         |
+| `pnpm e2e --grep @smoke`           | Only the quick smoke journey, as pull requests run it                                           |
+| `pnpm release`                     | Check, migrate Neon and deploy both apps from your machine ([deploy guide](docs/deploy.md))     |
 | `pnpm release:bootstrap`           | One-time Cloudflare setup for production; safe to repeat                                        |
 
 ### Calling the API from another client
@@ -86,11 +84,11 @@ curl http://localhost:8787/shares/<token>   # anonymous: what that page shows, a
 
 `pnpm e2e` needs Postgres and Mailpit running (`pnpm services:up`) and nothing else. It never touches your data:
 
-- It creates a throwaway database (`gifshare_e2e_…`) and a temporary storage folder, and removes both when it finishes, pass or fail.
+- It creates a throwaway database (`loopshelf_e2e_…`) and a temporary storage folder, and removes both when it finishes, pass or fail.
 - It starts its own API on port 8788 and web app on 5174, so `pnpm dev` can keep running.
 - When a journey fails, its trace, screenshot and video stay in `tests/e2e/test-results/`. Open the report with `pnpm exec playwright show-report tests/e2e/playwright-report`, or one trace with `pnpm exec playwright show-trace <path>/trace.zip`.
 
-GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `main`, the smoke journey on merge requests and every journey on `main`.
+GitHub Actions (`.github/workflows/ci.yml`) runs `pnpm check` on every pull request and on `main`, the smoke journey on pull requests and every journey on `main`. A push to `main` that passes both deploys production.
 
 ## Production
 
@@ -101,13 +99,7 @@ GitLab CI (`.gitlab-ci.yml`) runs `pnpm check` on every merge request and on `ma
 | https://api.gifs.erid.dev/health  | Readiness check (also checks the database) |
 | `https://gifs.erid.dev/s/<token>` | Public share pages                         |
 
-Both apps run on Cloudflare Workers: the web app as static assets plus a small Worker that server-renders share pages, the API with R2, rate limiting, an hourly cron and Hyperdrive in front of Neon Postgres. Deploys run from a maintainer's machine with `pnpm release`; the repository and CI hold no production secrets. [Infrastructure](docs/infrastructure.md) explains each piece and what is tied to Cloudflare. [Deploy](docs/deploy.md) has the one-time setup, the release steps and operations.
-
-## Scope notes
-
-- The UI was built from scratch to the brief's layout instead of starting from the sample mockup.
-- "10 MB" is enforced as 10,000,000 bytes, the stricter reading.
-- Usernames, email confirmation, password reset and the settings page go beyond the brief. Confirmation is soft: unconfirmed accounts work normally and see a banner. The interface shows usernames, never email addresses, except to their owner in Settings.
+Both apps run on Cloudflare Workers: the web app as static assets plus a small Worker that server-renders share pages, the API with R2, rate limiting, an hourly cron and Hyperdrive in front of Neon Postgres. Every push to `main` that passes its checks deploys through GitHub Actions; `pnpm release` does the same from a maintainer's machine. The deploy job alone holds a Cloudflare token and the Neon connection string, in a GitHub `production` environment; the app's own secrets stay in Cloudflare. [Infrastructure](docs/infrastructure.md) explains each piece and what is tied to Cloudflare. [Deploy](docs/deploy.md) has the one-time setup, the release steps and operations.
 
 ## Review the design
 
@@ -115,7 +107,6 @@ Both apps run on Cloudflare Workers: the web app as static assets plus a small W
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Architecture](docs/architecture.md)     | Stack, authentication and authorization, and one file's path from the drop zone to storage and a revocable link.                            |
 | [Infrastructure](docs/infrastructure.md) | Production topology, why Hyperdrive, where secrets live, and what is tied to Cloudflare.                                                    |
-| [Delivery plan](docs/plan.md)            | The phases as delivered, with their commands, acceptance checks and findings.                                                               |
 | [Contributor rules](AGENTS.md)           | How to change the code and verify it. Codex and Antigravity read this file directly. Claude Code imports it through [CLAUDE.md](CLAUDE.md). |
 
 ## Five-minute walkthrough
@@ -135,5 +126,5 @@ Sample GIFs for the walkthrough, including a disguised text file and a truncated
 
 Email confirmation and password reset are extras beyond the brief, unconfirmed accounts work normally. On the live app the mail arrives in your real inbox. Locally it goes to Mailpit:
 
-1. Open http://localhost:8025 and follow the "Confirm your GIF Share email" link. The library confirms it and the banner goes.
+1. Open http://localhost:8025 and follow the "Confirm your Loopshelf email" link. The library confirms it and the banner goes.
 2. Sign out, choose "Forgot password?", and set a new password from the emailed link.

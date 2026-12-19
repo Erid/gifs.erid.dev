@@ -22,7 +22,7 @@ export const gifs = pgTable(
     width: integer("width"),
     height: integer("height"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    /** Set on the first share request (phase 3). Never sent in list or edit responses. */
+    /** Set on the first share request. Never sent in list or edit responses. */
     shareToken: text("share_token").unique(),
   },
   (table) => [index("gifs_owner_created_idx").on(table.ownerId, table.createdAt.desc())],

@@ -1,6 +1,6 @@
-# Working on GIF Share
+# Working on Loopshelf
 
-Start with README.md for current capabilities. Read docs/plan.md for the active phase and docs/architecture.md for API, data and security decisions. Check the working tree before editing. The plan describes future commands. Confirm they exist before running them.
+Start with README.md for current capabilities and docs/architecture.md for API, data and security decisions. Check the working tree before editing.
 
 ## Write files in reading order
 
@@ -36,5 +36,5 @@ Put new code where its kind already lives, so every folder means one thing.
 
 - Run `pnpm fix` when you finish editing. It removes unused imports and applies ESLint and Prettier fixes (no semicolons, 100-character lines) across the repo. Don't fix formatting by hand; if a formatting rule changes, change the config and run `pnpm fix`.
 - Run the smallest relevant checks first, then `pnpm check`. Use `pnpm e2e` (once available) for changes crossing the browser, API or storage boundary. Cover the failure path as well as success.
-- Keep README instructions executable. Update the plan when a phase passes its checks and architecture notes when a contract changes.
+- Keep README instructions executable. Update the architecture notes when a contract changes.
 - Report what changed, what ran and any remaining gaps. Keep these instructions in AGENTS.md so every assistant receives the same guidance.

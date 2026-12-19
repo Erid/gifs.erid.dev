@@ -1,6 +1,6 @@
 # Architecture
 
-[README](../README.md) · [Infrastructure](infrastructure.md) · [Delivery plan](plan.md)
+[README](../README.md) · [Infrastructure](infrastructure.md) · [Deploy](deploy.md)
 
 A React single-page app talks to a Hono REST API. The API owns authentication (Better Auth), metadata in Postgres and GIF bytes in private object storage. Any other client, such as a mobile app, can use the same API with bearer tokens and the published OpenAPI document. The API never depends on the web build.
 
@@ -26,7 +26,7 @@ Production runs at https://gifs.erid.dev (web) and https://api.gifs.erid.dev (AP
 - **`FileStorage`** has four methods: `put(key, bytes, contentType)`, `get(key)` returning `{ body: ReadableStream, size }` or `null`, `delete(keys)`, where an already missing key counts as success, and `list({ prefix, cursor })` returning one page of `{ key, uploadedAt }` plus the next cursor. `adapters/r2.ts` and `adapters/memory.ts` pass the same contract test (`storage.contract.test.ts`, R2 through wrangler's local platform proxy).
 - **Tools run only through package scripts.** wrangler, drizzle-kit, the Better Auth CLI and Docker Compose are called from scripts named by intent (`dev`, `deploy`, `db:migrate`, `services:up`, `auth:schema`). `scripts/setup.sh` and root scripts call those names.
 - **Deployment config stays at the edges.** `apps/api/wrangler.jsonc` (local settings at the top level, production in `env.production`), `apps/web/wrangler.jsonc` and the release scripts are never imported by app code. In production `worker.ts` passes Hyperdrive's connection string as the database URL, so the app only ever sees a URL. Replacing wrangler with another deploy tool changes only these files ([what is tied to Cloudflare](infrastructure.md#seams-what-is-tied-to-cloudflare)).
-- **Migrations stay additive.** `pnpm release` applies migrations before the new API goes live, while the previous version still serves. Add tables and nullable columns; remove old ones in a later release.
+- **Migrations stay additive.** Each deploy applies migrations before the new API goes live, while the previous version still serves. Add tables and nullable columns; remove old ones in a later release.
 - **Per-request resources.** Create database clients and the Better Auth instance per request. Workers do not allow sharing I/O objects across requests.
 
 ## Authentication and authorization
@@ -45,19 +45,19 @@ Production runs at https://gifs.erid.dev (web) and https://api.gifs.erid.dev (AP
 
 ## Account management
 
-| Feature                                                   | When                                                          | How                                                                                                                                                                                                                                                                                 |
-| --------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Admin role: list users, ban, revoke sessions, remove user | Plugin and schema in phase 1, bootstrap in the accounts phase | Better Auth `admin()` plugin. `pnpm admin:grant <email>` sets the role (`--production` for Neon); it applies to existing sessions at once. API only, no admin UI.                                                                                                                   |
-| Change password, list and revoke sessions, delete account | Accounts phase                                                | `/settings` (`apps/web/src/features/settings/`): username, password change (signs out other devices), signed-in devices with sign-out, and deletion behind a password dialog. Better Auth built-ins; GIF rows cascade on user deletion and objects follow the storage cleanup path. |
-| Forgot/reset password, email verification                 | Accounts phase                                                | Better Auth callbacks through `Mailer`. Mailpit inbox locally, Resend in production.                                                                                                                                                                                                |
+| Feature                                                   | How                                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin role: list users, ban, revoke sessions, remove user | Better Auth `admin()` plugin. `pnpm admin:grant <email>` sets the role (`--production` for Neon); it applies to existing sessions at once. API only, no admin UI.                                                                                                                   |
+| Change password, list and revoke sessions, delete account | `/settings` (`apps/web/src/features/settings/`): username, password change (signs out other devices), signed-in devices with sign-out, and deletion behind a password dialog. Better Auth built-ins; GIF rows cascade on user deletion and objects follow the storage cleanup path. |
+| Forgot/reset password, email verification                 | Better Auth callbacks through `Mailer`. Mailpit inbox locally, Resend in production.                                                                                                                                                                                                |
 
-The accounts phase goes beyond the brief and is optional. How the email flows work (`apps/api/src/auth/auth.ts`):
+How the email flows work (`apps/api/src/auth/auth.ts`):
 
 - **Mail never delays a response.** Callbacks hand the message to `waitUntil` and return, so a reset request for an unknown address takes as long as one for a real account, and both answer `{"status":true}`. A failed send is logged with the service's status only; bodies carry tokens.
 - **Links are built on the server.** The reset link opens `WEB_ORIGIN/reset-password?token=…`; the page posts the token and new password to `/auth/reset-password`, which signs out every session. The verification link goes to `/auth/verify-email` with a fixed callback of `WEB_ORIGIN/?verified=1` (with `&error=…` when the token is bad), whatever the client asked for.
 - **Verification is soft.** Sign-up sends the link and signs the user in; nothing is blocked while the address is unverified.
 - **Deleting an account needs the password.** A `before` hook returns 400 `PASSWORD_REQUIRED` without it, because Better Auth would otherwise accept a recently created session. GIF rows and share links cascade with the user, so links answer 404 at once; stored files go in the hourly orphan sweep.
-- **Usernames** come from Better Auth's `username` plugin (migration `0003_usernames`): unique and case-insensitive, 3–30 letters, digits, `_` or `.`. `username` is stored lowercase and `displayUsername` keeps the spelling as typed; a rename that sends only `username` updates both. They are for display only: `/auth/sign-in/username` is disabled. Sign-up requires one (400 `USERNAME_REQUIRED`). Accounts from before usernames have neither, and clients show the part of the email before the "@" (`displayName` in the web app). The web shell never shows the email. Better Auth also requires a `name` column on every user; GIF Share always sends an empty string and never reads it, so the username is the only name.
+- **Usernames** come from Better Auth's `username` plugin (migration `0003_usernames`): unique and case-insensitive, 3–30 letters, digits, `_` or `.`. `username` is stored lowercase and `displayUsername` keeps the spelling as typed; a rename that sends only `username` updates both. They are for display only: `/auth/sign-in/username` is disabled. Sign-up requires one (400 `USERNAME_REQUIRED`). Accounts from before usernames have neither, and clients show the part of the email before the "@" (`displayName` in the web app). The web shell never shows the email. Better Auth also requires a `name` column on every user; Loopshelf always sends an empty string and never reads it, so the username is the only name.
 - **Rate limits.** `/auth/request-password-reset` and `/auth/send-verification-email` allow 3 requests a minute per address, on top of Better Auth's defaults.
 
 ## Client flow
@@ -74,17 +74,17 @@ The web app has three layers:
 - Search is debounced and keeps the previous results while loading. Responses for an older query are discarded by key.
 - Uploads, edits, sharing and deletion are mutations. Lists are cached as the pages loaded so far, and changes write to those pages instead of reloading them, as a refresh fetches every loaded page again. Each finished upload goes first in the whole library, so files appear as they finish; searches reload, as only the server decides what matches. Sharing and stopping set `isShared` on the cached GIF. If a list request was already in flight, it is sent again, because its answer would overwrite the change. Edits are optimistic: every cached list and the detail entry change at once, take the server's version when it answers, and are restored if it refuses. Searches then reload, as a new name or tag can change what they match. The editor dialog stays open until the server answers, so a failed edit keeps its input for correction.
 - Deletion has no confirmation; it can be undone for 6 seconds (`features/library/deferred-deletes.ts`). The GIF is hidden at once (filtered out of the grid, so refetches cannot bring it back) and the `DELETE` is sent when the window ends, before sign-out, or on `pagehide` with `keepalive`. If the request fails, the GIF reappears with an error toast.
-- Errors reach the screen through `describeError` (`api/describe-error.ts`): no response becomes "Can't reach GIF Share", 429 says how long to wait (CORS exposes `Retry-After`), 503 says the service is busy, other 5xx stay generic, and refusals keep the API's own message. Successes that close a screen (save, copy, stop sharing, delete) confirm with a toast.
+- Errors reach the screen through `describeError` (`api/describe-error.ts`): no response becomes "Can't reach Loopshelf", 429 says how long to wait (CORS exposes `Retry-After`), 503 says the service is busy, other 5xx stay generic, and refusals keep the API's own message. Successes that close a screen (save, copy, stop sharing, delete) confirm with a toast.
 - While the browser is offline a banner says so, and queued uploads wait until it is back.
 - The cache stays in memory only. Persisting it would keep private metadata on the device after sign-out.
 
-| Route                          | Screen                         |
-| ------------------------------ | ------------------------------ |
-| `/sign-in`                     | Sign-in and sign-up form       |
-| `/`                            | Library, with search in `?q=`  |
-| `/gifs/:id`                    | Editor dialog over the library |
-| `/settings`, `/reset-password` | Accounts phase                 |
-| `/s/:token`                    | Public share page, for anyone  |
+| Route                          | Screen                              |
+| ------------------------------ | ----------------------------------- |
+| `/sign-in`                     | Sign-in and sign-up form            |
+| `/`                            | Library, with search in `?q=`       |
+| `/gifs/:id`                    | Editor dialog over the library      |
+| `/settings`, `/reset-password` | Account settings and password reset |
+| `/s/:token`                    | Public share page, for anyone       |
 
 `RequireSession` redirects signed-out visitors to `/sign-in`; the share page sits outside it. Static hosting needs an SPA fallback to `index.html`.
 
@@ -117,7 +117,7 @@ Storybook (`apps/web/.storybook/`) shows every screen and component with stories
 | Story tests                  | Vitest browser mode in Chromium, every story in light and dark, through Storybook's fixture API                     | Rendering of every state and screen, interactions in play functions, accessibility (axe) including contrast                                                                                                                                                                                                                                      |
 | End-to-end journeys          | Playwright in Chromium against `wrangler dev` and Vite                                                              | Mixed drops, keyboard upload, the share page and dead links, stop sharing, undo and deletion with separate sessions, a failed save, keyboard focus, a small screen, offline uploads, theme persistence, account email through Mailpit (confirmation, password reset), username and password changes signing out another device, account deletion |
 
-`pnpm e2e` (`tests/e2e/run.ts`) owns its data. It creates a `gifshare_e2e_…` database and a temporary storage folder, passes them to `wrangler dev` with `--var` and `--persist-to`, and removes both afterwards, keeping Playwright's traces on failure. Its servers use ports 8788 and 5174, and Vite runs in its own `e2e` mode, so it never collides with `pnpm dev`. CI runs `pnpm check` everywhere, the `@smoke` journey on merge requests and every journey on `main`.
+`pnpm e2e` (`tests/e2e/run.ts`) owns its data. It creates a `loopshelf_e2e_…` database and a temporary storage folder, passes them to `wrangler dev` with `--var` and `--persist-to`, and removes both afterwards, keeping Playwright's traces on failure. Its servers use ports 8788 and 5174, and Vite runs in its own `e2e` mode, so it never collides with `pnpm dev`. CI (GitHub Actions) runs `pnpm check` everywhere, the `@smoke` journey on pull requests and every journey on `main`, then deploys `main`.
 
 ## Where code lives
 
