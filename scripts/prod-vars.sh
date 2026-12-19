@@ -1,15 +1,21 @@
-# Shared by release.sh and release-bootstrap.sh. Source it from the repository root.
+# Shared by release.sh, release-bootstrap.sh and deploy.sh. Source it from the repository root.
 
 PROD_VARS=apps/api/.prod.vars
 
 # Prints DATABASE_URL from .prod.vars: Neon's direct connection string.
 read_database_url() {
   url=$(read_prod_var DATABASE_URL)
-  case "$url" in
-    "") fail "Set DATABASE_URL in $PROD_VARS." ;;
-    *-pooler.*) fail "Use Neon's direct connection string (without -pooler) in $PROD_VARS." ;;
-  esac
+  require_direct_database_url "$url" "$PROD_VARS"
   printf '%s' "$url"
+}
+
+# Stops unless $1 is set and is not Neon's pooled host, which migrations can't use.
+# $2 names where the value came from, for the message. Never prints the value.
+require_direct_database_url() {
+  case "$1" in
+    "") fail "Set DATABASE_URL in $2." ;;
+    *-pooler.*) fail "Use Neon's direct connection string (without -pooler) in $2." ;;
+  esac
 }
 
 # Prints RESEND_API_KEY from .prod.vars: the key production sends account email with.

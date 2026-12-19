@@ -26,6 +26,7 @@
     "e2e": "node tests/e2e/run.ts",
     "e2e:install": "playwright install --only-shell chromium",
     "release": "sh scripts/release.sh",
+    "release:deploy": "sh scripts/deploy.sh",
     "release:bootstrap": "sh scripts/release-bootstrap.sh"
   },
   "devDependencies": {
