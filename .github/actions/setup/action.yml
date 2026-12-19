@@ -1,24 +1,22 @@
-# Shared by every job in .github/workflows/ci.yml: pnpm through Corepack, a cached store and a
-# frozen install. Node itself comes from the job (the Playwright image or actions/setup-node).
-name: Set up pnpm
-description: Enable Corepack, restore the pnpm store and install dependencies.
+# Shared by every job in .github/workflows/ci.yml: Node from .node-version, pnpm from
+# `packageManager` in package.json, a cached store and a frozen install. Installed by actions
+# rather than Corepack, which newer Node releases (and so some container images) no longer ship.
+name: Set up Node and pnpm
+description: Install Node and pnpm, restore the pnpm store and install dependencies.
 
 runs:
   using: composite
   steps:
-    # Outside the checkout, so Prettier and ESLint never scan the store.
-    - name: Point pnpm at a store outside the repository
-      shell: sh
-      run: |
-        corepack enable
-        pnpm config set store-dir /tmp/pnpm-store
-
-    - name: Restore the pnpm store
-      uses: actions/cache@v6
+    - name: Install Node
+      uses: actions/setup-node@v7
       with:
-        path: /tmp/pnpm-store
-        key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-        restore-keys: pnpm-store-${{ runner.os }}-
+        node-version-file: .node-version
+
+    # Caches the store, which lives outside the checkout, so Prettier and ESLint never scan it.
+    - name: Install pnpm
+      uses: pnpm/action-setup@v6
+      with:
+        cache: true
 
     - name: Install dependencies
       shell: sh
