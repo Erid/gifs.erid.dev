@@ -41,7 +41,7 @@ async function fetchAccounts({ field, search, page }: AccountQuery, signal: Abor
     },
     fetchOptions: { signal },
   })
-  // Signed out or no longer an admin: the route guard closes the screen once it knows.
+  // The route guard closes the screen once it knows.
   if (isAccessDenied(error)) recheckSession()
   if (error) throw error
   // When its database query fails, Better Auth answers 200 with an empty list. Only a real answer
@@ -61,7 +61,8 @@ function searchParams(field: SearchField, search: string) {
     : ({ filterField: "username", filterOperator: "contains", filterValue: value } as const)
 }
 
-function isAccessDenied(error: unknown): boolean {
+/** Signed out, or no longer an admin. */
+export function isAccessDenied(error: unknown): boolean {
   if (typeof error !== "object" || error === null || !("status" in error)) return false
   return error.status === 401 || error.status === 403
 }

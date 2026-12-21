@@ -1,16 +1,18 @@
 import { ArrowLeftIcon } from "lucide-react"
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { Link } from "react-router"
 import { AppHeader } from "@/components/AppHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { displayName } from "@/features/auth/display-name"
 import { useCurrentUser } from "@/features/auth/use-current-user"
 import { useSignOut } from "@/features/auth/use-sign-out"
+import { AccountActionDialog } from "./AccountActionDialog"
 import { AccountList } from "./AccountList"
 import { AccountPages, pageCount } from "./AccountPages"
 import { AccountSearch } from "./AccountSearch"
 import { useAccountQuery } from "./use-account-query"
-import { useAccounts } from "./use-accounts"
+import type { AccountAction } from "./use-account-actions"
+import { useAccounts, type Account } from "./use-accounts"
 
 /** Account management at /admin/accounts. Only rendered for admins (`RequireAdmin` in routes.tsx). */
 export function AccountsPage() {
@@ -38,6 +40,9 @@ function Accounts({ userId }: { userId: string }) {
   const { text, setText, query, setField, setPage, clearSearch } = useAccountQuery()
   const { data, error, isPlaceholderData, refetch } = useAccounts(userId, query)
   const searchInput = useRef<HTMLInputElement>(null)
+  // Kept after closing, so the dialog doesn't lose its text while it fades out.
+  const [chosen, setChosen] = useState<{ account: Account; action: AccountAction }>()
+  const [isConfirming, setIsConfirming] = useState(false)
 
   // Accounts were removed since, and this page is past the end: show the last one instead.
   // Adjusting state during render is React's recommended way to correct it before it shows.
@@ -66,6 +71,10 @@ function Accounts({ userId }: { userId: string }) {
           searchInput.current?.focus()
         }}
         isUpdating={isPlaceholderData}
+        onChooseAction={(account, action) => {
+          setChosen({ account, action })
+          setIsConfirming(true)
+        }}
       />
       {data && !error && data.total > 0 && (
         <AccountPages
@@ -73,6 +82,16 @@ function Accounts({ userId }: { userId: string }) {
           total={data.total}
           isLoading={isPlaceholderData}
           onPageChange={setPage}
+        />
+      )}
+      {/* Outside the list, so it survives the list reloading behind it. */}
+      {chosen && (
+        <AccountActionDialog
+          userId={userId}
+          {...chosen}
+          open={isConfirming}
+          onClose={() => setIsConfirming(false)}
+          fallbackFocus={searchInput}
         />
       )}
     </div>

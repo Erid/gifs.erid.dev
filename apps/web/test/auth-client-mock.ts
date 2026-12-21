@@ -56,6 +56,10 @@ export const authClient = {
       data: { users: [], total: 0, limit: 20 },
       error: null,
     })),
+    banUser: vi.fn((_target: { userId: string }) => succeeded()),
+    unbanUser: vi.fn((_target: { userId: string }) => succeeded()),
+    revokeUserSessions: vi.fn((_target: { userId: string }) => succeeded()),
+    removeUser: vi.fn((_target: { userId: string }) => succeeded()),
   },
 }
 

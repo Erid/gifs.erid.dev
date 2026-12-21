@@ -7,6 +7,8 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isAdmin } from "@/features/auth/is-admin"
 import { isBanned } from "./account-status"
+import { AccountActions } from "./AccountActions"
+import type { AccountAction } from "./use-account-actions"
 import type { Account } from "./use-accounts"
 
 type AccountListProps = {
@@ -20,6 +22,7 @@ type AccountListProps = {
   onClearSearch: () => void
   /** True while another page or search loads and the previous one is still shown. */
   isUpdating: boolean
+  onChooseAction: (account: Account, action: AccountAction) => void
 }
 
 /** A page of accounts, with distinct loading, failure, empty and no-match states. */
@@ -88,7 +91,12 @@ export function AccountList(props: AccountListProps) {
   return (
     <ul aria-label="Accounts" aria-busy={isUpdating} className={listClass}>
       {accounts.map((account) => (
-        <AccountRow key={account.id} account={account} isYou={account.id === currentUserId} />
+        <AccountRow
+          key={account.id}
+          account={account}
+          isYou={account.id === currentUserId}
+          onChooseAction={(action) => props.onChooseAction(account, action)}
+        />
       ))}
     </ul>
   )
@@ -96,8 +104,14 @@ export function AccountList(props: AccountListProps) {
 
 const listClass = "divide-y rounded-xl border bg-card"
 
+type AccountRowProps = {
+  account: Account
+  isYou: boolean
+  onChooseAction: (action: AccountAction) => void
+}
+
 /** One account. The badges sit below the name on phones and beside it on wider screens. */
-function AccountRow({ account, isYou }: { account: Account; isYou: boolean }) {
+function AccountRow({ account, isYou, onChooseAction }: AccountRowProps) {
   const username = account.displayUsername || account.username
   return (
     <li className="flex min-h-16 items-center gap-3 px-4 py-3">
@@ -125,10 +139,13 @@ function AccountRow({ account, isYou }: { account: Account; isYou: boolean }) {
           )}
         </div>
       </div>
-      {isYou && (
+      {/* The server refuses to ban or remove your own account here. */}
+      {isYou ? (
         <Link to="/settings" className={buttonVariants({ variant: "outline", size: "sm" })}>
           Settings
         </Link>
+      ) : (
+        <AccountActions account={account} onChoose={onChooseAction} />
       )}
     </li>
   )
