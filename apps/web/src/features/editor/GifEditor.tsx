@@ -4,12 +4,14 @@ import { Link, useLocation, useNavigate, useParams } from "react-router"
 import { toast } from "sonner"
 import { ApiError } from "@/api/client"
 import { describeError } from "@/api/describe-error"
-import { useShareLink, useStopSharing, useUpdateGif, type GifChanges } from "@/api/gif-mutations"
+import { useShareLink, useStopSharing, useUpdateGif } from "@/api/gif-mutations"
 import { gifContentUrl, useGif, type GifItem } from "@/api/gif-queries"
 import { useCurrentUser } from "@/features/auth/use-current-user"
 import { useLibraryOutlet, type ReturnFocus } from "@/features/library/library-outlet"
-import { nameError } from "./gif-rules"
 import { TagInput } from "./TagInput"
+import { UnsavedChangesDialog } from "./UnsavedChangesDialog"
+import { useGifDraft } from "./use-gif-draft"
+import { useLeaveGuard } from "./use-leave-guard"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -20,7 +22,7 @@ import { formatBytes, formatDate } from "@/lib/format"
 /**
  * The editor at `/gifs/:id`, shown as a modal dialog over the library: a large preview beside
  * the details on wide screens, a full-screen sheet on phones. Closing it (Esc, Cancel, Save or
- * Delete) returns to the library with the same search.
+ * Delete) returns to the library with the same search. With unsaved edits, it asks first.
  */
 export function GifEditor() {
   const { id = "" } = useParams()
@@ -37,7 +39,7 @@ export function GifEditor() {
         initialFocus={(openType) => (openType === "touch" ? true : (nameInput.current ?? true))}
         className="gap-0 overflow-hidden p-0 sm:max-w-4xl max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none"
       >
-        {gif.data ? (
+        {gif.data && !isMissing(gif.error) ? (
           <EditorForm
             key={gif.data.id}
             gif={gif.data}
@@ -78,8 +80,12 @@ function useCloseEditor() {
   return (focus: ReturnFocus) => navigate({ pathname: "/", search }, { state: focus })
 }
 
+function isMissing(error: Error | null): boolean {
+  return error instanceof ApiError && error.status === 404
+}
+
 function EditorProblem({ error, onRetry }: { error: Error | null; onRetry: () => void }) {
-  const missing = error instanceof ApiError && error.status === 404
+  const missing = isMissing(error)
   return (
     <>
       <p role="alert" className="text-sm font-medium">
@@ -110,15 +116,30 @@ type EditorFormProps = {
 
 /** Preview, name, tags, sharing and deletion for one GIF. Holds the edits until they are saved. */
 function EditorForm({ gif, userId, nameInput, onDone, onDelete }: EditorFormProps) {
-  const [name, setName] = useState(gif.name)
-  const [tags, setTags] = useState(gif.tags)
+  const draft = useGifDraft(gif)
   const update = useUpdateGif(userId)
+  // While saving, the cached GIF already shows the changes, so the draft alone looks unedited.
+  const guard = useLeaveGuard({ hasEdits: draft.hasEdits, isSaving: update.isPending })
   const nameId = useId()
   const nameErrorId = useId()
 
-  const changes = changedFields(gif, name, tags)
-  const problem = nameError(name)
-  const canSave = Object.keys(changes).length > 0 && !problem && !update.isPending
+  const canSave = draft.hasEdits && !draft.problem && !update.isPending
+
+  function save() {
+    if (!canSave) return
+    const { changes } = draft
+    draft.commitTagText()
+    update.mutate(
+      { id: gif.id, changes },
+      {
+        onSuccess: () => {
+          toast.success("Saved", { description: changes.name ?? gif.name })
+          guard.leaveFreely()
+          onDone()
+        },
+      },
+    )
+  }
 
   return (
     <div className="grid max-h-[90dvh] overflow-y-auto max-sm:h-full max-sm:max-h-none sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:overflow-hidden">
@@ -141,16 +162,7 @@ function EditorForm({ gif, userId, nameInput, onDone, onDelete }: EditorFormProp
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            if (!canSave) return
-            update.mutate(
-              { id: gif.id, changes },
-              {
-                onSuccess: () => {
-                  toast.success("Saved", { description: changes.name ?? gif.name })
-                  onDone()
-                },
-              },
-            )
+            save()
           }}
           className="space-y-4"
         >
@@ -159,20 +171,28 @@ function EditorForm({ gif, userId, nameInput, onDone, onDelete }: EditorFormProp
             <Input
               ref={nameInput}
               id={nameId}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              aria-invalid={problem ? true : undefined}
-              aria-describedby={problem ? nameErrorId : undefined}
+              value={draft.name}
+              onChange={(event) => draft.setName(event.target.value)}
+              // Typing during a save would be lost when it succeeds and the editor closes.
+              readOnly={update.isPending}
+              aria-invalid={draft.nameProblem ? true : undefined}
+              aria-describedby={draft.nameProblem ? nameErrorId : undefined}
               className="h-9"
             />
-            {problem && (
+            {draft.nameProblem && (
               <p id={nameErrorId} className="text-sm text-destructive">
-                {problem}
+                {draft.nameProblem}
               </p>
             )}
           </div>
 
-          <TagInput tags={tags} onChange={setTags} />
+          <TagInput
+            tags={draft.tags}
+            onChange={draft.setTags}
+            text={draft.tagText}
+            onTextChange={draft.setTagText}
+            readOnly={update.isPending}
+          />
 
           {update.error && (
             <p
@@ -201,7 +221,10 @@ function EditorForm({ gif, userId, nameInput, onDone, onDelete }: EditorFormProp
             <Button
               variant="ghost"
               className="-ml-2.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={() => onDelete(gif)}
+              onClick={() => {
+                guard.leaveFreely()
+                onDelete(gif)
+              }}
             >
               <Trash2Icon aria-hidden />
               Delete
@@ -209,6 +232,17 @@ function EditorForm({ gif, userId, nameInput, onDone, onDelete }: EditorFormProp
           </>
         )}
       </div>
+
+      <UnsavedChangesDialog
+        open={guard.isAsking}
+        problem={draft.problem}
+        onSave={() => {
+          guard.stay()
+          save()
+        }}
+        onDiscard={guard.leave}
+        onKeepEditing={guard.stay}
+      />
     </div>
   )
 }
@@ -218,14 +252,6 @@ function describe(gif: GifItem): string {
   const parts = [formatBytes(gif.sizeBytes), `Uploaded ${formatDate(gif.createdAt)}`]
   if (gif.width && gif.height) parts.unshift(`${gif.width} × ${gif.height}`)
   return parts.join(" · ")
-}
-
-/** Only the fields that differ from the saved GIF, so a save never overwrites untouched data. */
-function changedFields(gif: GifItem, name: string, tags: string[]): GifChanges {
-  const changes: GifChanges = {}
-  if (name.trim() !== gif.name) changes.name = name.trim()
-  if (tags.join("\n") !== gif.tags.join("\n")) changes.tags = tags
-  return changes
 }
 
 /**

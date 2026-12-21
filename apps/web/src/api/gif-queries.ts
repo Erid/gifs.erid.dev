@@ -40,7 +40,8 @@ export function useGifs(userId: string, search: string) {
 
 /**
  * One of the user's GIFs, for the editor. Fails with a 404 `ApiError` if it isn't theirs. Opened
- * from the library, it shows the copy already in a cached list while the fresh one loads.
+ * from the library, it starts with the copy already in a cached list and fetches a fresh one. If
+ * that fails, the copy stays, so a dropped connection can't take the editor's unsaved edits.
  */
 export function useGif(userId: string, id: string) {
   const queryClient = useQueryClient()
@@ -51,7 +52,9 @@ export function useGif(userId: string, id: string) {
       if (!response.ok) throw await readError(response)
       return response.json()
     },
-    placeholderData: () => findInLists(queryClient, userId, id),
+    initialData: () => findInLists(queryClient, userId, id),
+    // Counts as stale, however recent the list.
+    initialDataUpdatedAt: 0,
     retry: false,
   })
 }

@@ -68,6 +68,18 @@ describe("routes", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com")
   })
 
+  it("sends an expired session to sign in, even with unsaved edits", async () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    const { rerender } = renderAt("/gifs/gif-1", true)
+    await userEvent.type(await screen.findByLabelText("Name"), "!")
+
+    mockSession.current = { data: null, isPending: false }
+    rerender()
+
+    expect(await screen.findByRole("heading", { name: "Sign in to Loopshelf" })).toBeInTheDocument()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  })
+
   it("clears cached data on sign-out", async () => {
     mockSession.current = { data: signedIn, isPending: false }
     const queryClient = renderAt("/")
