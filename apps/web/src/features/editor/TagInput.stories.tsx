@@ -5,10 +5,11 @@ import { TagInput } from "./TagInput"
 
 const meta = {
   component: TagInput,
-  args: { tags: ["sky", "warm"], onChange: fn() },
-  // Controlled: the story holds the tags, as the editor does.
+  args: { tags: ["sky", "warm"], onChange: fn(), text: "", onTextChange: fn() },
+  // Controlled: the story holds the tags and text, as the editor does.
   render: function Render(args) {
     const [tags, setTags] = useState(args.tags)
+    const [text, setText] = useState(args.text)
     return (
       <div className="max-w-sm">
         <TagInput
@@ -17,6 +18,8 @@ const meta = {
             setTags(next)
             args.onChange(next)
           }}
+          text={text}
+          onTextChange={setText}
         />
       </div>
     )

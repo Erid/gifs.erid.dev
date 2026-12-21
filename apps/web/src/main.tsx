@@ -1,6 +1,7 @@
 import { hydrate } from "@tanstack/react-query"
 import { createRoot, hydrateRoot } from "react-dom/client"
-import { BrowserRouter } from "react-router"
+import { createBrowserRouter } from "react-router"
+import { RouterProvider } from "react-router/dom"
 import "./index.css"
 import { AppProviders, createQueryClient } from "./app"
 import { AppRoutes } from "./routes"
@@ -9,11 +10,12 @@ const root = document.getElementById("root")
 if (!root) throw new Error("Missing #root element.")
 
 const queryClient = createQueryClient()
+// One route for every path: `AppRoutes` declares the screens, for this router and for the share
+// page's server render. Unlike `BrowserRouter`, this router lets the editor intercept browser Back.
+const router = createBrowserRouter([{ path: "*", element: <AppRoutes /> }])
 const app = (
   <AppProviders queryClient={queryClient}>
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <RouterProvider router={router} />
   </AppProviders>
 )
 

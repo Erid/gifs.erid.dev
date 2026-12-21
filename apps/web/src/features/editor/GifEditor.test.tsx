@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router"
+import { Outlet, Route, Routes, useLocation, useNavigate } from "react-router"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
 import { cachedList, gifItem } from "../../../test/fixtures"
+import { TestRouter } from "../../../test/TestRouter"
 import type { GifItem } from "@/api/gif-queries"
 import { queryKeys } from "@/api/query-keys"
 import type { LibraryOutlet } from "@/features/library/library-outlet"
@@ -130,6 +131,182 @@ describe("GifEditor", () => {
     expect(screen.getByLabelText("Name")).toHaveValue("party.gif")
   })
 
+  describe("with unsaved edits", () => {
+    const waysOut: [string, (user: User) => Promise<void>][] = [
+      ["Escape", (user) => user.keyboard("{Escape}")],
+      ["the close button", (user) => user.click(screen.getByRole("button", { name: "Close" }))],
+      ["an outside click", (user) => user.click(backdrop())],
+      ["Cancel", (user) => user.click(screen.getByRole("button", { name: "Cancel" }))],
+      ["browser Back", () => goBack()],
+    ]
+
+    it.each(waysOut)("asks before %s closes the editor", async (_name, leave) => {
+      const calls = stubApi(respond({}))
+      renderEditor(`/gifs/${gif.id}?q=par`)
+      const user = userEvent.setup()
+      await user.type(await screen.findByLabelText("Name"), "!")
+
+      await leave(user)
+      await user.click(within(await prompt()).getByRole("button", { name: "Keep editing" }))
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+      expect(screen.getByLabelText("Name")).toHaveValue("party.gif!")
+      expect(location()).toBe(`/gifs/${gif.id}?q=par`)
+
+      await leave(user)
+      await user.click(within(await prompt()).getByRole("button", { name: "Discard" }))
+      await waitFor(() => expect(location()).toBe("/?q=par"))
+      expect(patches(calls)).toEqual([])
+      expect(toast.success).not.toHaveBeenCalled()
+    })
+
+    it.each(waysOut)("closes at once with %s when nothing has changed", async (_name, leave) => {
+      const calls = stubApi(respond({}))
+      renderEditor(`/gifs/${gif.id}?q=par`)
+      const user = userEvent.setup()
+      // Edited and put back, which counts as unchanged.
+      await user.type(await screen.findByLabelText("Name"), "!{Backspace}")
+      await user.type(screen.getByRole("textbox", { name: "Tags" }), "x{Backspace}")
+
+      await leave(user)
+      await waitFor(() => expect(location()).toBe("/?q=par"))
+      expect(patches(calls)).toEqual([])
+    })
+
+    it("saves from the prompt, then returns focus to the GIF", async () => {
+      const calls = stubApi(respond({ patch: () => json({ ...gif, name: "party.gif!" }) }))
+      renderEditor(`/gifs/${gif.id}?q=par`)
+      const user = userEvent.setup()
+      await user.type(await screen.findByLabelText("Name"), "!{Escape}")
+      await user.click(within(await prompt()).getByRole("button", { name: "Save" }))
+
+      await waitFor(() => expect(location()).toBe("/?q=par"))
+      expect(returnFocus()).toEqual({ focusGifId: gif.id })
+      expect(patches(calls)).toEqual([{ name: "party.gif!" }])
+    })
+
+    it("asks about removed tags", async () => {
+      stubApi(respond({}))
+      renderEditor(`/gifs/${gif.id}`)
+      const user = userEvent.setup()
+      await user.click(await screen.findByRole("button", { name: "Remove tag fun" }))
+      await user.keyboard("{Escape}")
+      expect(await prompt()).toHaveAccessibleName("Save your changes?")
+    })
+
+    it("counts a half-typed tag as an edit and saves it", async () => {
+      const calls = stubApi(respond({ patch: () => json({ ...gif, tags: ["fun", "cats"] }) }))
+      renderEditor(`/gifs/${gif.id}`)
+      const user = userEvent.setup()
+      await user.type(await screen.findByRole("textbox", { name: "Tags" }), "cats{Escape}")
+      await user.click(within(await prompt()).getByRole("button", { name: "Save" }))
+
+      await waitFor(() => expect(location()).toBe("/"))
+      expect(patches(calls)).toEqual([{ tags: ["fun", "cats"] }])
+    })
+
+    it.each([
+      ["Name", "", "Enter a name."],
+      ["Tags", "FUN", '"FUN" is already a tag.'],
+    ])("offers no Save while %s is invalid, and says why", async (field, keys, reason) => {
+      const calls = stubApi(respond({}))
+      renderEditor(`/gifs/${gif.id}`)
+      const user = userEvent.setup()
+      const input = await screen.findByRole("textbox", { name: field })
+      if (field === "Name") await user.clear(input)
+      else await user.type(input, keys)
+      expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+
+      await user.keyboard("{Escape}")
+      expect(await prompt()).toHaveAccessibleDescription(expect.stringContaining(reason))
+      expect(within(await prompt()).queryByRole("button", { name: "Save" })).toBeNull()
+      expect(patches(calls)).toEqual([])
+    })
+
+    it("stays open while saving, then keeps the draft on failure and saves on retry", async () => {
+      const answers = [heldAnswer(), heldAnswer()]
+      let attempt = 0
+      const calls = stubApi(respond({ patch: () => answers[attempt++]!.promise }))
+      renderEditor(`/gifs/${gif.id}`)
+      const user = userEvent.setup()
+      await user.type(await screen.findByRole("textbox", { name: "Tags" }), "cats{Escape}")
+      await user.click(within(await prompt()).getByRole("button", { name: "Save" }))
+      expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled()
+
+      await goBack()
+      await user.keyboard("{Escape}")
+      expect(location()).toBe(`/gifs/${gif.id}`)
+      expect(unloadIsHeld()).toBe(true)
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+
+      answers[0]!.resolve(apiError(503, "UNAVAILABLE", "Busy."))
+      expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save")
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Remove tag cats" })).toBeInTheDocument()
+      expect(toast.success).not.toHaveBeenCalled()
+
+      await user.click(screen.getByRole("button", { name: "Save" }))
+      answers[1]!.resolve(json({ ...gif, tags: ["fun", "cats"] }))
+      await waitFor(() => expect(location()).toBe("/"))
+      expect(patches(calls)).toEqual([{ tags: ["fun", "cats"] }, { tags: ["fun", "cats"] }])
+    })
+
+    it("deletes without asking", async () => {
+      stubApi(respond({}))
+      renderEditor(`/gifs/${gif.id}`)
+      const user = userEvent.setup()
+      await user.type(await screen.findByLabelText("Name"), "!")
+      await user.click(screen.getByRole("button", { name: "Delete" }))
+      await waitFor(() => expect(location()).toBe("/"))
+      expect(library.deleteGif).toHaveBeenCalled()
+    })
+
+    it("has the browser warn about a reload only when there is something to lose", async () => {
+      stubApi(respond({}))
+      renderEditor(`/gifs/${gif.id}`)
+      const name = await screen.findByLabelText("Name")
+      expect(unloadIsHeld()).toBe(false)
+      await userEvent.type(name, "!")
+      expect(unloadIsHeld()).toBe(true)
+      await userEvent.type(name, "{Backspace}")
+      expect(unloadIsHeld()).toBe(false)
+    })
+
+    it("keeps them when refreshing the GIF fails", async () => {
+      const answer = heldAnswer()
+      stubApi(() => answer.promise)
+      const client = renderEditor(`/gifs/${gif.id}`, (cache) =>
+        cache.setQueryData(queryKeys.gifList("user-1", ""), cachedList([], [gif])),
+      )
+      await userEvent.type(screen.getByLabelText("Name"), "!")
+      answer.resolve(apiError(503, "UNAVAILABLE", "Busy."))
+      const key = queryKeys.gif("user-1", gif.id)
+      await waitFor(() => expect(client.getQueryState(key)?.status).toBe("error"))
+      expect(screen.getByLabelText("Name")).toHaveValue("party.gif!")
+    })
+
+    it("shows a refreshed name and tags where nothing was edited", async () => {
+      stubApi(respond({}))
+      const client = renderEditor(`/gifs/${gif.id}`)
+      const user = userEvent.setup()
+      await screen.findByLabelText("Name")
+      act(() => {
+        const renamed: GifItem = { ...gif, name: "elsewhere.gif", tags: ["new"] }
+        client.setQueryData(queryKeys.gif("user-1", gif.id), renamed)
+      })
+      expect(await screen.findByDisplayValue("elsewhere.gif")).toBeInTheDocument()
+      await user.keyboard("{Escape}")
+      await waitFor(() => expect(location()).toBe("/"))
+    })
+  })
+
+  it("explains a GIF deleted elsewhere, even if the library still lists it", async () => {
+    stubApi(() => apiError(404, "NOT_FOUND", "No such GIF in your library."))
+    renderEditor(`/gifs/${gif.id}`, (client) =>
+      client.setQueryData(queryKeys.gifList("user-1", ""), cachedList([], [gif])),
+    )
+    expect(await screen.findByText("This GIF doesn't exist.")).toBeInTheDocument()
+  })
+
   it("explains an unknown GIF", async () => {
     stubApi(() => apiError(404, "NOT_FOUND", "No such GIF in your library."))
     renderEditor(`/gifs/${gif.id}`)
@@ -139,7 +316,7 @@ describe("GifEditor", () => {
 })
 
 /** Canned API: the GIF exists, sharing returns a fixed URL, deleting succeeds. */
-function respond(overrides: { patch?: () => Response; item?: GifItem }) {
+function respond(overrides: { patch?: () => Response | Promise<Response>; item?: GifItem }) {
   const item = overrides.item ?? gif
   return (call: ApiCall) => {
     if (call.method === "PATCH") return overrides.patch?.() ?? json(item)
@@ -157,27 +334,59 @@ function patches(calls: ApiCall[]) {
 function renderEditor(url: string, seed?: (client: QueryClient) => void) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   seed?.(queryClient)
-  return render(
+  // Opened from the library, so Back returns there with the same search.
+  const libraryUrl = `/${new URL(url, "http://app.test").search}`
+  render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[url]}>
+      <TestRouter initialEntries={[libraryUrl, url]}>
         <Routes>
           <Route path="/" element={<LibraryStandIn />}>
             <Route path="gifs/:id" element={<GifEditor />} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </TestRouter>
     </QueryClientProvider>,
   )
+  return queryClient
+}
+
+type User = ReturnType<typeof userEvent.setup>
+
+/** Stands in for the browser's Back button, out of reach of the modal dialog's focus trap. */
+async function goBack() {
+  await act(async () => fireEvent.click(screen.getByTestId("back")))
+}
+
+function backdrop() {
+  return document.querySelector<HTMLElement>('[data-slot="dialog-overlay"]')!
+}
+
+/** A response that arrives when the test calls `resolve`. */
+function heldAnswer() {
+  let resolve!: (response: Response) => void
+  const promise = new Promise<Response>((settle) => (resolve = settle))
+  return { promise, resolve }
+}
+
+function prompt() {
+  return screen.findByRole("alertdialog")
+}
+
+/** Whether the browser would show its "Leave site?" warning. */
+function unloadIsHeld() {
+  return !window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
 }
 
 const library = { neighbourOf: vi.fn(() => "next-gif"), deleteGif: vi.fn() }
 
 function LibraryStandIn() {
   const { pathname, search, state } = useLocation()
+  const navigate = useNavigate()
   return (
     <>
       <output data-testid="location">{pathname + search}</output>
       <output data-testid="return-focus">{JSON.stringify(state)}</output>
+      <button data-testid="back" onClick={() => void navigate(-1)} />
       <Outlet context={library satisfies LibraryOutlet} />
     </>
   )

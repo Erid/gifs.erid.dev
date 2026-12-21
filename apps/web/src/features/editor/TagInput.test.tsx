@@ -36,7 +36,8 @@ describe("TagInput", () => {
 function renderTags(initial: string[]) {
   function Harness() {
     const [tags, setTags] = useState(initial)
-    return <TagInput tags={tags} onChange={setTags} />
+    const [text, setText] = useState("")
+    return <TagInput tags={tags} onChange={setTags} text={text} onTextChange={setText} />
   }
   return render(<Harness />)
 }

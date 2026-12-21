@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { sampleGifs } from "../../../test/fixtures"
-import { expect, screen, waitFor, within } from "storybook/test"
+import { expect, screen, userEvent, waitFor, within } from "storybook/test"
 import { AppRoutes } from "@/routes"
 
 /**
@@ -26,6 +26,25 @@ export const Shared: Story = {
 export const LongNameAndTags: Story = {
   parameters: { path: `/gifs/${sampleGifs[3]!.id}` },
   play: () => editorShows(sampleGifs[3]!.name),
+}
+
+/** Closing with edits asks first. */
+export const UnsavedChanges: Story = {
+  play: async () => {
+    await editorShows("checkers.gif")
+    await userEvent.type(screen.getByLabelText("Name"), " edited")
+    await userEvent.keyboard("{Escape}")
+    await screen.findByRole("alertdialog", { name: "Save your changes?" })
+  },
+}
+
+export const UnsavedInvalidChanges: Story = {
+  play: async () => {
+    await editorShows("checkers.gif")
+    await userEvent.clear(screen.getByLabelText("Name"))
+    await userEvent.keyboard("{Escape}")
+    await screen.findByRole("alertdialog", { name: "Discard your changes?" })
+  },
 }
 
 export const UnknownGif: Story = {

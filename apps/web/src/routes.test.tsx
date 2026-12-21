@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter, useLocation } from "react-router"
+import { useLocation } from "react-router"
 import { toast } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { authClient, mockSession } from "../test/auth-client-mock"
+import { TestRouter } from "../test/TestRouter"
 import { AppRoutes } from "./routes"
 
 vi.mock("@/api/auth-client", () => import("../test/auth-client-mock"))
@@ -65,6 +66,18 @@ describe("routes", () => {
     rerender()
 
     expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com")
+  })
+
+  it("sends an expired session to sign in, even with unsaved edits", async () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    const { rerender } = renderAt("/gifs/gif-1", true)
+    await userEvent.type(await screen.findByLabelText("Name"), "!")
+
+    mockSession.current = { data: null, isPending: false }
+    rerender()
+
+    expect(await screen.findByRole("heading", { name: "Sign in to Loopshelf" })).toBeInTheDocument()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   })
 
   it("clears cached data on sign-out", async () => {
@@ -146,10 +159,10 @@ function renderAt(path: string, withRerender = false) {
   const queryClient = new QueryClient()
   const tree = () => (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
+      <TestRouter initialEntries={[path]}>
         <AppRoutes />
         <LocationProbe />
-      </MemoryRouter>
+      </TestRouter>
     </QueryClientProvider>
   )
   const result = render(tree())

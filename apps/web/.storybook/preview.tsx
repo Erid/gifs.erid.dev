@@ -1,8 +1,8 @@
 import type { Decorator, Preview } from "@storybook/react-vite"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { MemoryRouter } from "react-router"
 import { configure } from "storybook/test"
 import "../src/index.css"
+import { TestRouter } from "../test/TestRouter"
 
 // The first story of a screen that loads on demand waits for the dev server to compile it, which
 // can take longer than the default second on a busy machine.
@@ -20,9 +20,9 @@ const withTheme: Decorator = (Story, { globals }) => {
  */
 const withAppProviders: Decorator = (Story, { parameters }) => (
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <MemoryRouter initialEntries={[parameters.path ?? "/"]}>
+    <TestRouter initialEntries={[parameters.path ?? "/"]}>
       <Story />
-    </MemoryRouter>
+    </TestRouter>
   </QueryClientProvider>
 )
 

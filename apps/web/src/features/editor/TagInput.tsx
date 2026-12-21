@@ -7,14 +7,17 @@ import { Label } from "@/components/ui/label"
 type TagInputProps = {
   tags: string[]
   onChange: (tags: string[]) => void
+  /** What is typed in the field and not yet a tag. Held by the form, which must not lose it. */
+  text: string
+  onTextChange: (text: string) => void
+  readOnly?: boolean
 }
 
 /**
  * Tags as removable chips plus a text field. Enter or a comma adds the typed tag, Backspace in an
  * empty field removes the last one, and leaving the field keeps what was typed.
  */
-export function TagInput({ tags, onChange }: TagInputProps) {
-  const [text, setText] = useState("")
+export function TagInput({ tags, onChange, text, onTextChange, readOnly }: TagInputProps) {
   const [error, setError] = useState<string>()
   const inputId = useId()
   const errorId = useId()
@@ -23,12 +26,13 @@ export function TagInput({ tags, onChange }: TagInputProps) {
     const result = addTag(tags, text)
     setError(result.error)
     if (!result.error) {
-      setText("")
+      onTextChange("")
       if (result.tags !== tags) onChange(result.tags)
     }
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (readOnly) return
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault()
       commit()
@@ -49,6 +53,7 @@ export function TagInput({ tags, onChange }: TagInputProps) {
                 {tag}
                 <button
                   type="button"
+                  disabled={readOnly}
                   aria-label={`Remove tag ${tag}`}
                   onClick={() => onChange(tags.filter((existing) => existing !== tag))}
                   className="flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
@@ -62,8 +67,9 @@ export function TagInput({ tags, onChange }: TagInputProps) {
         <input
           id={inputId}
           value={text}
+          readOnly={readOnly}
           onChange={(event) => {
-            setText(event.target.value)
+            onTextChange(event.target.value)
             setError(undefined)
           }}
           onKeyDown={handleKeyDown}

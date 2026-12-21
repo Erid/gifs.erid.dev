@@ -30,6 +30,7 @@ test("a failed save rolls back the library and keeps the typed name", async () =
   // The modal hides the library from assistive tech, so check the rollback once it closes.
   await page.unrouteAll()
   await dialog.getByRole("button", { name: "Cancel" }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click()
   await expect(dialog).toBeHidden()
   await expect(cards(page)).toHaveText([/checkers\.gif/])
 })
