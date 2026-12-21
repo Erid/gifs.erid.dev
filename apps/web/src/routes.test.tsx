@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter, useLocation } from "react-router"
+import { useLocation } from "react-router"
 import { toast } from "sonner"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { authClient, mockSession } from "../test/auth-client-mock"
+import { TestRouter } from "../test/TestRouter"
 import { AppRoutes } from "./routes"
 
 vi.mock("@/api/auth-client", () => import("../test/auth-client-mock"))
@@ -146,10 +147,10 @@ function renderAt(path: string, withRerender = false) {
   const queryClient = new QueryClient()
   const tree = () => (
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
+      <TestRouter initialEntries={[path]}>
         <AppRoutes />
         <LocationProbe />
-      </MemoryRouter>
+      </TestRouter>
     </QueryClientProvider>
   )
   const result = render(tree())

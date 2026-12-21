@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router"
+import { Outlet, Route, Routes, useLocation } from "react-router"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiError, json, stubApi, type ApiCall } from "../../../test/api-stub"
 import { mockSession } from "../../../test/auth-client-mock"
 import { cachedList, gifItem } from "../../../test/fixtures"
+import { TestRouter } from "../../../test/TestRouter"
 import type { GifItem } from "@/api/gif-queries"
 import { queryKeys } from "@/api/query-keys"
 import type { LibraryOutlet } from "@/features/library/library-outlet"
@@ -159,13 +160,13 @@ function renderEditor(url: string, seed?: (client: QueryClient) => void) {
   seed?.(queryClient)
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[url]}>
+      <TestRouter initialEntries={[url]}>
         <Routes>
           <Route path="/" element={<LibraryStandIn />}>
             <Route path="gifs/:id" element={<GifEditor />} />
           </Route>
         </Routes>
-      </MemoryRouter>
+      </TestRouter>
     </QueryClientProvider>,
   )
 }
