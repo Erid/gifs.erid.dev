@@ -91,15 +91,15 @@ The web app has three layers:
 
 ### Loading screens on demand
 
-A first visit downloads only what its screen needs. `src/routes.tsx` imports the signed-in screens with `lazy()`:
+A first visit downloads only what its screen needs. `src/routes.tsx` fetches the signed-in screens on demand, through `onDemand` (`src/lib/on-demand.tsx`):
 
 - The library and the editor come as one file (`features/library/library-screens.ts`), so opening a GIF never waits for code or fails for want of it. Settings is another.
 - The sign-in and password pages stay in the entry; splitting them saves almost nothing. The share page has to stay there: the Worker renders it with `renderToString`, which can't wait for code to load.
-- `RequireSession` starts fetching the screen while the session check runs, so returning visitors don't wait for one and then the other. A signed-out visitor to `/` fetches the library too, without delaying the sign-in form.
+- `RequireSession` starts fetching the screen while the session check runs, so returning visitors don't wait for one and then the other. The next screens then follow in the background: the library while someone fills in the sign-in form, and settings once they are signed in. Code that has arrived renders at once, without a loading page.
 - `LazyScreen` (`src/components/`) shows "Loading…" until the code arrives. If it can't be loaded, or the screen crashes, it offers a reload. Importing again isn't enough: browsers can remember a failed import, and after a deploy the old file names are gone (the SPA fallback answers them with `index.html`).
 - React has its own file (`codeSplitting` in `vite.config.ts`). It changes only when React is upgraded, so returning visitors can reuse it across deploys.
 
-In December 2026 this took `/sign-in` from 633 to 450 kB of JavaScript (203 to 146 kB gzipped). The library needs 626 kB (205 kB gzipped), about as before: most of it is React DOM and Base UI's menus and dialogs. `vite build` warns when a file passes 500 kB.
+In December 2026 this took the JavaScript needed to show `/sign-in` from 633 to 450 kB (203 to 146 kB gzipped); the library follows in the background. The library needs 626 kB (205 kB gzipped), about as before: most of it is React DOM and Base UI's menus and dialogs. `vite build` warns when a file passes 500 kB.
 
 ### Server-rendered share page
 

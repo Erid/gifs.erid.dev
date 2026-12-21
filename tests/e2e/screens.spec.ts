@@ -29,6 +29,8 @@ test("a screen that is slow to load says so, then opens", async () => {
     await route.continue()
   })
 
+  // Reload, as the page has already fetched settings in the background.
+  await page.goto("/")
   await openAccountMenuItem(page, "Settings")
   await expect(page.getByText("Loading…")).toBeVisible()
   release()
@@ -37,8 +39,8 @@ test("a screen that is slow to load says so, then opens", async () => {
 })
 
 test("a screen that can't be loaded offers a reload, which recovers it", async () => {
-  await page.goto("/")
   await page.route(SETTINGS_CODE, (route) => route.abort("connectionfailed"))
+  await page.goto("/")
   await openAccountMenuItem(page, "Settings")
   const failure = page.getByRole("alert").filter({ hasText: "This page couldn’t be loaded." })
   await expect(failure).toBeVisible()
@@ -51,6 +53,18 @@ test("a screen that can't be loaded offers a reload, which recovers it", async (
   await failure.getByRole("button", { name: "Reload" }).click()
   await expect(settingsHeading()).toBeVisible()
   await expect(page).toHaveURL(/\/settings$/)
+})
+
+test("settings are fetched in the background, so opening them loads no more code", async () => {
+  const fetched = page.waitForResponse((response) => SETTINGS_CODE.test(response.url()))
+  await page.goto("/")
+  await (await fetched).finished()
+  await page.waitForLoadState("networkidle")
+
+  await page.route(SETTINGS_CODE, (route) => route.abort("connectionfailed"))
+  await openAccountMenuItem(page, "Settings")
+  await expect(settingsHeading()).toBeVisible()
+  await page.unrouteAll()
 })
 
 test("screens open from links inside the app", async () => {

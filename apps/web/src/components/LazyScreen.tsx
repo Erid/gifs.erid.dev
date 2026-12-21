@@ -5,7 +5,7 @@ import { StateMessage } from "./StateMessage"
 import { Button } from "@/components/ui/button"
 
 /**
- * Wraps a screen whose code loads on demand (`lazy()` in routes.tsx): a loading page until it
+ * Wraps a screen whose code loads on demand (`onDemand` in routes.tsx): a loading page until it
  * arrives, and a way to recover if it can't be loaded or crashes. Give each screen its own `key`.
  * Without one, React keeps showing the previous screen while the next one loads, and a failure
  * would stay on screen after moving elsewhere.
@@ -43,7 +43,7 @@ function ScreenFailed() {
         tone="destructive"
         icon={<TriangleAlertIcon />}
         title="This page couldn’t be loaded."
-        description="Check your connection, then reload the page."
+        description="Reload the page to try again. If that doesn’t help, check your connection."
         action={
           <Button variant="outline" onClick={() => window.location.reload()}>
             Reload

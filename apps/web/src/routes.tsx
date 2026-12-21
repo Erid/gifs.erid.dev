@@ -1,4 +1,4 @@
-import { lazy, useEffect, type ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router"
 import { FullPageMessage } from "./components/FullPageMessage"
 import { LazyScreen } from "./components/LazyScreen"
@@ -11,15 +11,16 @@ import { useSessionStatus } from "./features/auth/use-session-status"
 import { useVerifiedNotice } from "./features/auth/use-verified-notice"
 import { VerifyEmailBanner } from "./features/auth/VerifyEmailBanner"
 import { SharePage } from "./features/share/SharePage"
+import { onDemand } from "./lib/on-demand"
 
 // The screens behind a session load on demand, so signing in or opening a share link doesn't
 // download them. The share page must stay a plain import: the Worker renders it to a string, which
 // can't wait for code to load.
-const loadLibrary = () => import("./features/library/library-screens")
-const loadSettings = () => import("./features/settings/SettingsPage")
-const LibraryPage = lazy(async () => ({ default: (await loadLibrary()).LibraryPage }))
-const GifEditor = lazy(async () => ({ default: (await loadLibrary()).GifEditor }))
-const SettingsPage = lazy(async () => ({ default: (await loadSettings()).SettingsPage }))
+const library = onDemand(() => import("./features/library/library-screens"))
+const LibraryPage = library.screen((module) => module.LibraryPage)
+const GifEditor = library.screen((module) => module.GifEditor)
+const settings = onDemand(() => import("./features/settings/SettingsPage"))
+const SettingsPage = settings.screen((module) => module.SettingsPage)
 
 /** Every screen in the app, including the public share page. */
 export function AppRoutes() {
@@ -82,13 +83,13 @@ function RequireSession() {
 
 /**
  * Fetches the screen's code while the session check runs, so a returning visitor doesn't wait for
- * one and then the other. A failure is left to the screen itself, which asks for the code again.
+ * one and then the other.
  */
 function usePreloadedScreen(pathname: string, isWaiting: boolean) {
   useEffect(() => {
     if (!isWaiting) return
-    const load = pathname.startsWith("/settings") ? loadSettings : loadLibrary
-    load().catch(() => {})
+    if (pathname.startsWith("/settings")) settings.preload()
+    else library.preload()
   }, [pathname, isWaiting])
 }
 
@@ -96,6 +97,11 @@ function usePreloadedScreen(pathname: string, isWaiting: boolean) {
 function SignedInShell() {
   const user = useCurrentUser()
   useVerifiedNotice()
+  // Once signed in, have every screen ready, so moving between them doesn't stop to load.
+  useEffect(() => {
+    library.preload()
+    settings.preload()
+  }, [])
   return (
     <>
       {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
@@ -106,6 +112,11 @@ function SignedInShell() {
 
 function RedirectIfSignedIn({ children }: { children: ReactNode }) {
   const status = useSessionStatus()
+  // The library comes next, so fetch it while the person fills in the form.
+  useEffect(() => {
+    if (status === "signed-out") library.preload()
+  }, [status])
+
   if (status === "loading") return <FullPageMessage>Loading…</FullPageMessage>
   if (status === "signed-in") return <Navigate to="/" replace />
   return children
