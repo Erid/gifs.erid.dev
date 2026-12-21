@@ -35,7 +35,7 @@ Production runs at https://gifs.erid.dev (web) and https://api.gifs.erid.dev (AP
 
 **Authorization** is ours and deliberately simple: each user owns their GIFs.
 
-- All GIF data access goes through `features/gifs/repository.ts`. Every function requires `ownerId` and adds it to every select, update and delete.
+- All GIF data access goes through `features/gifs/lib/repository.ts`. Every function requires `ownerId` and adds it to every select, update and delete.
 - Absent and foreign IDs both return 404.
 - The browser never reaches Postgres or storage directly. Storage has no public access and its keys never leave the server.
 - The `admin` role from Better Auth's admin plugin manages accounts only. It cannot read other users' GIFs through the API.
@@ -142,7 +142,7 @@ Storybook (`apps/web/.storybook/`) shows every screen and component with stories
 | `apps/api/src/config.ts`   | Parse and validate configuration.                                                                                                          |
 | `apps/api/src/db/`         | Drizzle client and every table, one file each. Migrations live in `apps/api/drizzle/`.                                                     |
 | `apps/api/src/auth/`       | Better Auth setup and its emails, `/auth/*` mount, `requireUser`, `GET /me`.                                                               |
-| `apps/api/src/features/`   | One folder per feature: `contract.ts` (zod schemas, types, route definitions), `routes.ts` (handlers), repository, validation, tests.      |
+| `apps/api/src/features/`   | One folder per feature: `contract.ts` (zod schemas, types, route definitions), `routes.ts` (handlers), tests; larger ones add `lib/`.      |
 | `apps/api/src/storage/`    | `FileStorage` interface; R2 and memory adapters in `adapters/`.                                                                            |
 | `apps/api/src/rate-limit/` | `RateLimiter` interface, the `rateLimit` middleware; adapters in `adapters/`.                                                              |
 | `apps/api/src/mail/`       | `Mailer` interface; Mailpit, Resend and memory adapters in `adapters/`.                                                                    |
@@ -203,7 +203,7 @@ Every public request resolves the token against live metadata. The share URL (`/
 
 Deleting removes the owner-scoped row first, so the link fails immediately, even if storage is down. The API then deletes the object as a best effort. An already missing object counts as success. Account deletion follows the same path through the cascade.
 
-**Orphan sweep.** A Cron Trigger (`17 * * * *` in `wrangler.jsonc`) calls the Worker's `scheduled` handler, which runs `sweepOrphanedObjects` (`features/gifs/sweep.ts`). It pages through objects under `gifs/`, skips any younger than one hour (an upload stores bytes a moment before its row exists), asks the repository which keys still have rows and deletes the rest. Locally, `pnpm --filter api sweep` triggers it against `pnpm dev`.
+**Orphan sweep.** A Cron Trigger (`17 * * * *` in `wrangler.jsonc`) calls the Worker's `scheduled` handler, which runs `sweepOrphanedObjects` (`features/gifs/lib/sweep.ts`). It pages through objects under `gifs/`, skips any younger than one hour (an upload stores bytes a moment before its row exists), asks the repository which keys still have rows and deletes the rest. Locally, `pnpm --filter api sweep` triggers it against `pnpm dev`.
 
 ## Rate limits
 

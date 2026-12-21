@@ -1,5 +1,5 @@
 import { z } from "@hono/zod-openapi"
-import { AppError } from "../../http/errors"
+import { AppError } from "../../../http/errors"
 
 /**
  * Where the next page of a GIF list starts: just after this GIF, in newest-first order.

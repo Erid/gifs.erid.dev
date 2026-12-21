@@ -29,7 +29,7 @@
       "simple": { "limit": 120, "period": 60 },
     },
   ],
-  // Hourly sweep of storage objects whose GIF row is gone (src/features/gifs/sweep.ts).
+  // Hourly sweep of storage objects whose GIF row is gone (src/features/gifs/lib/sweep.ts).
   "triggers": { "crons": ["17 * * * *"] },
 
   // Production at https://api.gifs.erid.dev, deployed with `pnpm release` (docs/deploy.md).

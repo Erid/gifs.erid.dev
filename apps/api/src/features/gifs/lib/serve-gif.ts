@@ -1,5 +1,5 @@
 import type { Context } from "hono"
-import type { AppEnv } from "../../http/app-env"
+import type { AppEnv } from "../../../http/app-env"
 
 /**
  * Streams a stored GIF, or returns `null` when its object is missing. `nosniff` stops browsers
