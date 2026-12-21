@@ -1,0 +1,215 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { MemoryRouter } from "react-router"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  authClient,
+  mockSession,
+  recheckSession,
+  type MockAccount,
+} from "../../../test/auth-client-mock"
+import { AccountsPage } from "./AccountsPage"
+
+vi.mock("@/api/auth-client", () => import("../../../test/auth-client-mock"))
+
+const listUsers = authClient.admin.listUsers
+
+const you = account({ id: "admin-1", email: "ada@example.com", username: "ada.l", role: "admin" })
+const grace = account({ id: "user-2", email: "grace@example.com", username: "grace" })
+
+describe("AccountsPage", () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mockSession.current = { data: { user: you }, isPending: false }
+    answerWith([you, grace])
+  })
+
+  it("lists each account's username, email, role and status", async () => {
+    const banned = account({
+      id: "user-3",
+      email: "bob@example.com",
+      username: "bob",
+      banned: true,
+    })
+    const older = account({ id: "user-4", email: "old@example.com", username: null, role: null })
+    answerWith([you, grace, banned, older])
+    renderPage()
+
+    expect(await row("grace@example.com")).toHaveTextContent(/grace.*User.*Active/)
+    expect(await row("bob@example.com")).toHaveTextContent(/bob.*User.*Banned/)
+    expect(await row("old@example.com")).toHaveTextContent(/No username.*User.*Active/)
+    expect(screen.getByRole("status")).toHaveTextContent("1–4 of 4")
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument()
+  })
+
+  it("marks your own account and leads to its settings", async () => {
+    renderPage()
+    const own = await row("ada@example.com")
+    expect(own).toHaveTextContent(/ada\.l.*You.*Admin/)
+    expect(within(own).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings")
+    expect(within(await row("grace@example.com")).queryByRole("link")).not.toBeInTheDocument()
+  })
+
+  it("shows an account whose ban has run out as active", async () => {
+    const past = new Date(Date.now() - 60_000).toISOString()
+    const future = new Date(Date.now() + 60_000).toISOString()
+    answerWith([
+      account({ id: "a", email: "past@example.com", banned: true, banExpires: past }),
+      account({ id: "b", email: "future@example.com", banned: true, banExpires: future }),
+    ])
+    renderPage()
+    expect(await row("past@example.com")).toHaveTextContent("Active")
+    expect(await row("future@example.com")).toHaveTextContent("Banned")
+  })
+
+  it("says that accounts are loading", () => {
+    listUsers.mockReturnValue(new Promise(() => {}))
+    renderPage()
+    expect(screen.getByRole("list", { name: "Loading accounts" })).toBeInTheDocument()
+  })
+
+  it("says when there are no accounts", async () => {
+    answerWith([])
+    renderPage()
+    expect(await screen.findByRole("heading", { name: "No accounts yet" })).toBeInTheDocument()
+  })
+
+  it("searches by email, then by username, in lowercase", async () => {
+    renderPage()
+    await row("grace@example.com")
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search accounts" }), " Grace ")
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ searchField: "email", searchValue: "grace" }),
+    )
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Search by" }), "Username")
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ filterField: "username", filterValue: "grace" }),
+    )
+    expect(lastQuery()).not.toHaveProperty("searchValue")
+  })
+
+  it("says when nothing matches, and clears the search", async () => {
+    renderPage()
+    await row("grace@example.com")
+    answerWith([])
+    const searchBox = screen.getByRole("searchbox", { name: "Search accounts" })
+    await userEvent.type(searchBox, "nobody")
+    expect(
+      await screen.findByRole("heading", { name: "No accounts match “nobody”" }),
+    ).toBeInTheDocument()
+
+    answerWith([you, grace])
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }))
+    expect(await row("grace@example.com")).toBeInTheDocument()
+    expect(searchBox).toHaveValue("")
+    expect(searchBox).toHaveFocus()
+  })
+
+  it("moves between pages, and a new search starts from the first", async () => {
+    answerWith([grace], 57)
+    renderPage()
+    await row("grace@example.com")
+    expect(screen.getByRole("button", { name: "Previous" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+
+    await userEvent.click(screen.getByRole("button", { name: "Next" }))
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("21–40 of 57"))
+    expect(lastQuery()).toMatchObject({ limit: 20, offset: 20 })
+    await userEvent.click(screen.getByRole("button", { name: "Next" }))
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("41–57 of 57"))
+    expect(screen.getByRole("button", { name: "Next" })).toHaveAttribute("aria-disabled", "true")
+
+    await userEvent.type(screen.getByRole("searchbox"), "g")
+    await waitFor(() => expect(lastQuery()).toMatchObject({ searchValue: "g", offset: 0 }))
+  })
+
+  it("goes to the last page when the current one no longer exists", async () => {
+    answerWith([grace], 21)
+    renderPage()
+    await row("grace@example.com")
+    answerWith([], 20)
+    await userEvent.click(screen.getByRole("button", { name: "Next" }))
+    await waitFor(() => expect(lastQuery()).toMatchObject({ offset: 0 }))
+  })
+
+  it.each([
+    ["a refusal", { data: null, error: { status: 429, message: "Too many requests." } }],
+    // Better Auth hides a failed database query behind an empty list.
+    ["a hidden failure", { data: { users: [], total: 0 }, error: null }],
+  ])("reports %s and tries again", async (_name, answer) => {
+    listUsers.mockResolvedValue(answer)
+    renderPage()
+    expect(await screen.findByRole("alert")).toHaveTextContent("Accounts couldn’t be loaded.")
+
+    answerWith([grace])
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await row("grace@example.com")).toBeInTheDocument()
+    expect(recheckSession).not.toHaveBeenCalled()
+  })
+
+  it("hides the accounts and checks the session when access is refused", async () => {
+    const { queryClient } = renderPage()
+    await row("grace@example.com")
+    listUsers.mockResolvedValue({ data: null, error: { status: 403, message: "Not allowed" } })
+    await queryClient.refetchQueries()
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument()
+    expect(screen.queryByText("grace@example.com")).not.toBeInTheDocument()
+    expect(recheckSession).toHaveBeenCalled()
+  })
+
+  it("keeps no account data after the screen closes", async () => {
+    const { queryClient, unmount } = renderPage()
+    await row("grace@example.com")
+    unmount()
+    await waitFor(() => expect(queryClient.getQueryCache().getAll()).toHaveLength(0))
+  })
+})
+
+function renderPage() {
+  // The hook sets its own retries; without a delay, the tests don't wait for them.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
+  const result = render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <AccountsPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return { queryClient, unmount: result.unmount }
+}
+
+function account(overrides: Partial<MockAccount>): MockAccount {
+  const username = overrides.username === undefined ? "someone" : overrides.username
+  return {
+    id: "user",
+    email: "someone@example.com",
+    username,
+    displayUsername: username,
+    role: "user",
+    banned: false,
+    banExpires: null,
+    ...overrides,
+  }
+}
+
+function answerWith(users: MockAccount[], total = users.length) {
+  listUsers.mockResolvedValue({ data: { users, total, limit: 20 }, error: null })
+}
+
+function lastQuery() {
+  return listUsers.mock.lastCall?.[0].query
+}
+
+async function row(email: string): Promise<HTMLElement> {
+  const list = await screen.findByRole("list", { name: "Accounts" })
+  const match = within(list)
+    .getAllByRole("listitem")
+    .find((item) => within(item).queryByText(email))
+  if (!match) throw new Error(`No row for ${email}.`)
+  return match
+}

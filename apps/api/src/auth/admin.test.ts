@@ -19,6 +19,26 @@ describe("admin role", () => {
     expect((await listUsers(cookie)).status).toBe(200)
   })
 
+  // The web app's account screen depends on both.
+  it("finds accounts by part of the username, and repeats the limit in its answer", async () => {
+    const target = await signUp(app)
+    const admin = await signUp(app)
+    await grant(admin.email)
+
+    const query = new URLSearchParams({
+      limit: "20",
+      filterField: "username",
+      filterOperator: "contains",
+      filterValue: target.username.slice(1),
+    })
+    const response = await listUsers(admin.cookie, `?${query}`)
+    expect(await response.json()).toMatchObject({
+      users: [{ email: target.email, username: target.username, role: "user", banned: false }],
+      total: 1,
+      limit: 20,
+    })
+  })
+
   it("exits with an error for an unknown email and changes nothing", async () => {
     const result = await grant(uniqueEmail())
     expect(result.code).toBe(1)
@@ -32,8 +52,8 @@ describe("admin role", () => {
   })
 })
 
-function listUsers(cookie: string) {
-  return request(app, "/auth/admin/list-users", { headers: { cookie } })
+function listUsers(cookie: string, query = "") {
+  return request(app, `/auth/admin/list-users${query}`, { headers: { cookie } })
 }
 
 /** Runs the real script against the test database, the way `pnpm admin:grant` does. */
