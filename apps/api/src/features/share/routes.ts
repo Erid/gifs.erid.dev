@@ -2,9 +2,9 @@ import { OpenAPIHono } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import type { AppEnv } from "../../http/app-env"
 import { AppError, validationHook } from "../../http/errors"
-import { createGifRepository } from "../gifs/repository"
-import { serveGif } from "../gifs/serve-gif"
-import { isShareToken, shareDownloadUrl, shareImageUrl } from "../gifs/share-token"
+import { createGifRepository } from "../gifs/lib/repository"
+import { serveGif } from "../gifs/lib/serve-gif"
+import { isShareToken, shareDownloadUrl, shareImageUrl } from "../gifs/lib/share-token"
 import { sharedGifRoute, sharedImageRoute } from "./contract"
 
 /**

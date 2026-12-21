@@ -1,4 +1,4 @@
-import type { FileStorage } from "../../storage/file-storage"
+import type { FileStorage } from "../../../storage/file-storage"
 import type { GifRepository } from "./repository"
 import { STORAGE_KEY_PREFIX } from "./upload"
 

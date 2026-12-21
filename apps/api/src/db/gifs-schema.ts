@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm"
 import { index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { user } from "./auth-schema"
 
-/** One row per uploaded GIF. Only `features/gifs/repository.ts` queries this table. */
+/** One row per uploaded GIF. Only `features/gifs/lib/repository.ts` queries this table. */
 export const gifs = pgTable(
   "gifs",
   {
