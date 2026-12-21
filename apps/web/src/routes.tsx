@@ -1,6 +1,7 @@
-import type { ReactNode } from "react"
+import { lazy, useEffect, type ReactNode } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router"
 import { FullPageMessage } from "./components/FullPageMessage"
+import { LazyScreen } from "./components/LazyScreen"
 import { OfflineBanner } from "./components/OfflineBanner"
 import { AuthPage } from "./features/auth/AuthPage"
 import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage"
@@ -9,10 +10,16 @@ import { useCurrentUser } from "./features/auth/use-current-user"
 import { useSessionStatus } from "./features/auth/use-session-status"
 import { useVerifiedNotice } from "./features/auth/use-verified-notice"
 import { VerifyEmailBanner } from "./features/auth/VerifyEmailBanner"
-import { GifEditor } from "./features/editor/GifEditor"
-import { LibraryPage } from "./features/library/LibraryPage"
-import { SettingsPage } from "./features/settings/SettingsPage"
 import { SharePage } from "./features/share/SharePage"
+
+// The screens behind a session load on demand, so signing in or opening a share link doesn't
+// download them. The share page must stay a plain import: the Worker renders it to a string, which
+// can't wait for code to load.
+const loadLibrary = () => import("./features/library/library-screens")
+const loadSettings = () => import("./features/settings/SettingsPage")
+const LibraryPage = lazy(async () => ({ default: (await loadLibrary()).LibraryPage }))
+const GifEditor = lazy(async () => ({ default: (await loadLibrary()).GifEditor }))
+const SettingsPage = lazy(async () => ({ default: (await loadSettings()).SettingsPage }))
 
 /** Every screen in the app, including the public share page. */
 export function AppRoutes() {
@@ -34,10 +41,24 @@ export function AppRoutes() {
         {/* Public: whoever holds the link sees the GIF, signed in or not. */}
         <Route path="/s/:token" element={<SharePage />} />
         <Route element={<RequireSession />}>
-          <Route path="/" element={<LibraryPage />}>
+          <Route
+            path="/"
+            element={
+              <LazyScreen key="library">
+                <LibraryPage />
+              </LazyScreen>
+            }
+          >
             <Route path="gifs/:id" element={<GifEditor />} />
           </Route>
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route
+            path="/settings"
+            element={
+              <LazyScreen key="settings">
+                <SettingsPage />
+              </LazyScreen>
+            }
+          />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
@@ -49,6 +70,7 @@ export function AppRoutes() {
 function RequireSession() {
   const status = useSessionStatus()
   const location = useLocation()
+  usePreloadedScreen(location.pathname, status === "loading")
 
   if (status === "loading") return <FullPageMessage>Loading…</FullPageMessage>
   if (status === "signed-out") {
@@ -56,6 +78,18 @@ function RequireSession() {
     return <Navigate to="/sign-in" replace state={{ from }} />
   }
   return <SignedInShell />
+}
+
+/**
+ * Fetches the screen's code while the session check runs, so a returning visitor doesn't wait for
+ * one and then the other. A failure is left to the screen itself, which asks for the code again.
+ */
+function usePreloadedScreen(pathname: string, isWaiting: boolean) {
+  useEffect(() => {
+    if (!isWaiting) return
+    const load = pathname.startsWith("/settings") ? loadSettings : loadLibrary
+    load().catch(() => {})
+  }, [pathname, isWaiting])
 }
 
 /** What every signed-in screen shares above its own content. */

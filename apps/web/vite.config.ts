@@ -18,6 +18,23 @@ export default defineConfig({
   ],
   // `@/` points at src, matching `paths` in tsconfig.json. shadcn/ui components import through it.
   resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
+  // React in a file of its own: it changes only when React is upgraded, so returning visitors keep
+  // their cached copy across deploys. Browser build only; the Worker has no use for it.
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   test: {
     projects: [
       {

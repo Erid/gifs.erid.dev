@@ -1,7 +1,12 @@
 import type { Decorator, Preview } from "@storybook/react-vite"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router"
+import { configure } from "storybook/test"
 import "../src/index.css"
+
+// The first story of a screen that loads on demand waits for the dev server to compile it, which
+// can take longer than the default second on a busy machine.
+configure({ asyncUtilTimeout: 5_000 })
 
 /** Switches the design tokens, as the app's ThemeProvider does, from the toolbar's choice. */
 const withTheme: Decorator = (Story, { globals }) => {

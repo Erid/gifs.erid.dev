@@ -41,11 +41,11 @@ describe("routes", () => {
     expect(screen.getByRole("heading", { name: "Sign in to Loopshelf" })).toBeInTheDocument()
   })
 
-  it("sends signed-in users from sign-in to their library", () => {
+  it("sends signed-in users from sign-in to their library", async () => {
     mockSession.current = { data: signedIn, isPending: false }
     renderAt("/sign-in")
     // The header names the user by username; the email stays off screen.
-    expect(screen.getByText("Ada.L")).toBeInTheDocument()
+    expect(await screen.findByText("Ada.L")).toBeInTheDocument()
     expect(screen.queryByText(/ada@example\.com/)).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "No GIFs yet" })).toBeInTheDocument()
   })
@@ -72,17 +72,17 @@ describe("routes", () => {
     const queryClient = renderAt("/")
     queryClient.setQueryData(["user", "user-1", "gifs"], ["cached"])
 
-    await userEvent.click(screen.getByRole("button", { name: /Account menu/ }))
+    await userEvent.click(await screen.findByRole("button", { name: /Account menu/ }))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Sign out" }))
 
     expect(authClient.signOut).toHaveBeenCalled()
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0)
   })
 
-  it("opens the editor over the library at /gifs/:id", () => {
+  it("opens the editor over the library at /gifs/:id", async () => {
     mockSession.current = { data: signedIn, isPending: false }
     renderAt("/gifs/7f1c0c3e-0000-4000-8000-000000000001")
-    expect(screen.getByRole("dialog", { name: "Edit GIF" })).toBeInTheDocument()
+    expect(await screen.findByRole("dialog", { name: "Edit GIF" })).toBeInTheDocument()
     expect(screen.getByLabelText("Name")).toHaveValue("party.gif")
     expect(screen.getByText("Ada.L")).toBeInTheDocument()
   })
@@ -126,7 +126,7 @@ describe("routes", () => {
   it("opens settings from the account menu", async () => {
     mockSession.current = { data: signedIn, isPending: false }
     renderAt("/")
-    await userEvent.click(screen.getByRole("button", { name: /Account menu/ }))
+    await userEvent.click(await screen.findByRole("button", { name: /Account menu/ }))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Settings" }))
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument()
   })
