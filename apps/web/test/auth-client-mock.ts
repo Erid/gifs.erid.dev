@@ -7,6 +7,7 @@ type Session = {
     emailVerified?: boolean
     username?: string | null
     displayUsername?: string | null
+    role?: string | null
   }
   /** Only the settings page reads it, to mark this device. */
   session?: { token: string }
@@ -50,6 +51,31 @@ export const authClient = {
   })),
   revokeSession: vi.fn(succeeded),
   revokeOtherSessions: vi.fn(succeeded),
+  admin: {
+    listUsers: vi.fn(async (_options: ListUsersOptions): Promise<Result<MockAccountPage>> => ({
+      data: { users: [], total: 0, limit: 20 },
+      error: null,
+    })),
+    banUser: vi.fn((_target: { userId: string }) => succeeded()),
+    unbanUser: vi.fn((_target: { userId: string }) => succeeded()),
+    revokeUserSessions: vi.fn((_target: { userId: string }) => succeeded()),
+    removeUser: vi.fn((_target: { userId: string }) => succeeded()),
+  },
+}
+
+type ListUsersOptions = { query: Record<string, unknown> }
+
+/** Without `limit`, it is how Better Auth answers when its database query failed. */
+type MockAccountPage = { users: MockAccount[]; total: number; limit?: number }
+
+export type MockAccount = {
+  id: string
+  email: string
+  username: string | null
+  displayUsername: string | null
+  role: string | null
+  banned: boolean | null
+  banExpires: string | null
 }
 
 type MockDeviceSession = {

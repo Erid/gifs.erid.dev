@@ -5,6 +5,7 @@ import { useGifs, type GifItem } from "@/api/gif-queries"
 import { AppHeader } from "@/components/AppHeader"
 import { Button } from "@/components/ui/button"
 import { displayName } from "@/features/auth/display-name"
+import { isAdmin } from "@/features/auth/is-admin"
 import { useCurrentUser } from "@/features/auth/use-current-user"
 import { useSignOut } from "@/features/auth/use-sign-out"
 import { UploadSheet } from "@/features/upload/UploadSheet"
@@ -22,10 +23,12 @@ import { useDeferredDeletes } from "./use-deferred-deletes"
  */
 export function LibraryPage() {
   const user = useCurrentUser()
-  return <Library key={user.id} userId={user.id} name={displayName(user)} />
+  return <Library key={user.id} userId={user.id} name={displayName(user)} isAdmin={isAdmin(user)} />
 }
 
-function Library({ userId, name }: { userId: string; name: string }) {
+type LibraryProps = { userId: string; name: string; isAdmin: boolean }
+
+function Library({ userId, name, isAdmin }: LibraryProps) {
   const signOut = useSignOut()
   const [params, setParams] = useSearchParams()
   const search = params.get("q")?.trim() ?? ""
@@ -63,7 +66,11 @@ function Library({ userId, name }: { userId: string; name: string }) {
   return (
     <>
       <DropZone onFiles={uploads.addFiles} className="flex min-h-screen flex-col">
-        <AppHeader name={name} onSignOut={() => void deletes.flush().then(signOut)}>
+        <AppHeader
+          name={name}
+          isAdmin={isAdmin}
+          onSignOut={() => void deletes.flush().then(signOut)}
+        >
           <SearchBox />
           <Button ref={uploadButton} size="lg" onClick={chooseFiles} className="shrink-0">
             <UploadIcon aria-hidden />

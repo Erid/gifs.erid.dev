@@ -31,6 +31,11 @@ export const WithTools: Story = {
   },
 }
 
+/** Admins also get "Manage accounts" in the account menu. */
+export const Admin: Story = {
+  args: { isAdmin: true },
+}
+
 /** An account from before usernames: the part of its email before the "@". */
 export const OlderAccount: Story = {
   args: { name: displayName({ email: "grace.hopper@example.com", username: null }) },

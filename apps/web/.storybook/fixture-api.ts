@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import type { ServerResponse } from "node:http"
 import type { Plugin } from "vite"
-import { sampleGifs, sampleUser } from "../test/fixtures"
+import { sampleAccounts, sampleGifs, sampleUser } from "../test/fixtures"
 
 /** Where the stories' API lives, on Storybook's own dev server. */
 export const FIXTURE_API_PATH = "/storybook-api"
@@ -41,6 +41,7 @@ async function respond(method: string, url: URL, origin: string, res: ServerResp
   }
   if (url.pathname === "/auth/get-session") return sendJson(res, 200, session())
   if (url.pathname === "/auth/list-sessions") return sendJson(res, 200, deviceSessions())
+  if (url.pathname === "/auth/admin/list-users") return sendJson(res, 200, accounts(url))
 
   if (url.pathname === "/gifs") {
     const search = url.searchParams.get("search")?.toLowerCase() ?? ""
@@ -76,8 +77,18 @@ function session() {
   const expiresAt = new Date(Date.now() + 86_400_000).toISOString()
   return {
     session: { id: "session-1", token: "session-1-token", userId: sampleUser.id, expiresAt },
-    user: { ...sampleUser, name: "", emailVerified: false },
+    user: { ...sampleUser, name: "", emailVerified: false, role: "admin" },
   }
+}
+
+/** Better Auth's `list-users` answer, for either kind of search the web app sends. */
+function accounts({ searchParams }: URL) {
+  const email = searchParams.get("searchValue") ?? ""
+  const username = searchParams.get("filterValue") ?? ""
+  const users = sampleAccounts.filter(
+    (account) => account.email.includes(email) && (account.username ?? "").includes(username),
+  )
+  return { users, total: users.length, limit: Number(searchParams.get("limit")) }
 }
 
 /** Better Auth's `list-sessions` answer: this browser and a phone. */

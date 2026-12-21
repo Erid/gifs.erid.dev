@@ -1,6 +1,6 @@
 // Makes an existing account an admin: `pnpm admin:grant <email>` locally, or
 // `pnpm admin:grant --production <email>` against Neon (apps/api/.prod.vars).
-// Admin endpoints are API-only (/auth/admin/*, Better Auth's admin plugin).
+// Admins manage accounts at /admin/accounts in the web app, through Better Auth's admin plugin.
 import pg from "pg"
 import { readDatabaseUrl } from "./database-url.ts"
 
