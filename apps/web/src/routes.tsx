@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router"
+import { FullPageMessage } from "./components/FullPageMessage"
 import { OfflineBanner } from "./components/OfflineBanner"
 import { AuthPage } from "./features/auth/AuthPage"
 import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage"
@@ -84,13 +85,5 @@ function NotFoundPage() {
         Go to your library
       </Link>
     </FullPageMessage>
-  )
-}
-
-function FullPageMessage({ children }: { children: ReactNode }) {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4 text-center text-muted-foreground">
-      {children}
-    </main>
   )
 }
