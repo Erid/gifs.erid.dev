@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { AppHeader } from "@/components/AppHeader"
 import { buttonVariants } from "@/components/ui/button"
 import { displayName } from "@/features/auth/display-name"
+import { isAdmin } from "@/features/auth/is-admin"
 import { useCurrentUser } from "@/features/auth/use-current-user"
 import { useSignOut } from "@/features/auth/use-sign-out"
 import { DeleteAccountSection } from "./DeleteAccountSection"
@@ -17,7 +18,11 @@ export function SettingsPage() {
 
   return (
     <>
-      <AppHeader name={displayName(user)} onSignOut={() => void signOut()} />
+      <AppHeader
+        name={displayName(user)}
+        isAdmin={isAdmin(user)}
+        onSignOut={() => void signOut()}
+      />
       <main className="mx-auto max-w-2xl space-y-6 px-4 py-6">
         <div className="space-y-1">
           <Link to="/" className={buttonVariants({ variant: "link", className: "px-0" })}>

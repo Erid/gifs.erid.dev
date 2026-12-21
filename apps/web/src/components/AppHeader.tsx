@@ -1,4 +1,4 @@
-import { ChevronDownIcon, CircleUserIcon, LogOutIcon, SettingsIcon } from "lucide-react"
+import { ChevronDownIcon, CircleUserIcon, LogOutIcon, SettingsIcon, UsersIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
 import { BrandLink } from "./BrandLink"
@@ -17,13 +17,15 @@ import { ThemeChoice } from "@/features/theme/ThemeChoice"
 type AppHeaderProps = {
   /** The signed-in user's display name (`displayName`), never their email. */
   name: string
+  /** Adds the way to account management. */
+  isAdmin?: boolean
   onSignOut: () => void
   /** Page tools, such as search and upload. Beside the logo on wide screens, below it on phones. */
   children?: ReactNode
 }
 
 /** The signed-in shell's top bar: logo, page tools and the account menu. */
-export function AppHeader({ name, onSignOut, children }: AppHeaderProps) {
+export function AppHeader({ name, isAdmin, onSignOut, children }: AppHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
@@ -34,14 +36,14 @@ export function AppHeader({ name, onSignOut, children }: AppHeaderProps) {
           </div>
         )}
         <div className="ml-auto sm:ml-0">
-          <AccountMenu name={name} onSignOut={onSignOut} />
+          <AccountMenu name={name} isAdmin={isAdmin} onSignOut={onSignOut} />
         </div>
       </div>
     </header>
   )
 }
 
-function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void }) {
+function AccountMenu({ name, isAdmin, onSignOut }: Omit<AppHeaderProps, "children">) {
   const navigate = useNavigate()
   return (
     <DropdownMenu>
@@ -67,6 +69,12 @@ function AccountMenu({ name, onSignOut }: { name: string; onSignOut: () => void 
           <SettingsIcon aria-hidden />
           Settings
         </DropdownMenuItem>
+        {isAdmin && (
+          <DropdownMenuItem onClick={() => navigate("/admin/accounts")}>
+            <UsersIcon aria-hidden />
+            Manage accounts
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={onSignOut}>
           <LogOutIcon aria-hidden />
           Sign out

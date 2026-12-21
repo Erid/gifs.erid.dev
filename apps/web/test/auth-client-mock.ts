@@ -7,6 +7,7 @@ type Session = {
     emailVerified?: boolean
     username?: string | null
     displayUsername?: string | null
+    role?: string | null
   }
   /** Only the settings page reads it, to mark this device. */
   session?: { token: string }

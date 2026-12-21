@@ -29,6 +29,7 @@ const signedIn = {
     displayUsername: "Ada.L",
   },
 }
+const signedInAdmin = { user: { ...signedIn.user, role: "admin" } }
 const unverified = { user: { ...signedIn.user, emailVerified: false } }
 
 describe("routes", () => {
@@ -142,6 +143,42 @@ describe("routes", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Account menu/ }))
     await userEvent.click(await screen.findByRole("menuitem", { name: "Settings" }))
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeInTheDocument()
+  })
+
+  it("opens account management from an admin's account menu", async () => {
+    mockSession.current = { data: signedInAdmin, isPending: false }
+    renderAt("/")
+    await userEvent.click(await screen.findByRole("button", { name: /Account menu/ }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Manage accounts" }))
+    expect(await screen.findByRole("heading", { name: "Manage accounts" })).toBeInTheDocument()
+  })
+
+  it("hides account management from everyone else, also at its address", async () => {
+    mockSession.current = { data: signedIn, isPending: false }
+    renderAt("/admin/accounts")
+    expect(screen.getByText("This page doesn't exist.")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("link", { name: "Go to your library" }))
+    await userEvent.click(await screen.findByRole("button", { name: /Account menu/ }))
+    expect(await screen.findByRole("menuitem", { name: "Settings" })).toBeInTheDocument()
+    expect(screen.queryByRole("menuitem", { name: "Manage accounts" })).not.toBeInTheDocument()
+  })
+
+  it("sends signed-out visitors from account management to sign in", () => {
+    renderAt("/admin/accounts")
+    expect(screen.getByRole("heading", { name: "Sign in to Loopshelf" })).toBeInTheDocument()
+  })
+
+  it("closes account management when the admin role is lost", async () => {
+    mockSession.current = { data: signedInAdmin, isPending: false }
+    const { rerender } = renderAt("/admin/accounts", true)
+    expect(await screen.findByRole("heading", { name: "Manage accounts" })).toBeInTheDocument()
+
+    mockSession.current = { data: signedIn, isPending: false }
+    rerender()
+
+    expect(screen.getByText("This page doesn't exist.")).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Manage accounts" })).not.toBeInTheDocument()
   })
 
   it("shows a not-found page for unknown paths", () => {

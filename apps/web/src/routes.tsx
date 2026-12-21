@@ -6,6 +6,7 @@ import { OfflineBanner } from "./components/OfflineBanner"
 import { AuthPage } from "./features/auth/AuthPage"
 import { ForgotPasswordPage } from "./features/auth/ForgotPasswordPage"
 import { ResetPasswordPage } from "./features/auth/ResetPasswordPage"
+import { isAdmin } from "./features/auth/is-admin"
 import { useCurrentUser } from "./features/auth/use-current-user"
 import { useSessionStatus } from "./features/auth/use-session-status"
 import { useVerifiedNotice } from "./features/auth/use-verified-notice"
@@ -21,6 +22,8 @@ const LibraryPage = library.screen((module) => module.LibraryPage)
 const GifEditor = library.screen((module) => module.GifEditor)
 const settings = onDemand(() => import("./features/settings/SettingsPage"))
 const SettingsPage = settings.screen((module) => module.SettingsPage)
+const admin = onDemand(() => import("./features/admin/AccountsPage"))
+const AccountsPage = admin.screen((module) => module.AccountsPage)
 
 /** Every screen in the app, including the public share page. */
 export function AppRoutes() {
@@ -60,6 +63,16 @@ export function AppRoutes() {
               </LazyScreen>
             }
           />
+          <Route element={<RequireAdmin />}>
+            <Route
+              path="/admin/accounts"
+              element={
+                <LazyScreen key="admin">
+                  <AccountsPage />
+                </LazyScreen>
+              }
+            />
+          </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
@@ -93,15 +106,25 @@ function usePreloadedScreen(pathname: string, isWaiting: boolean) {
   }, [pathname, isWaiting])
 }
 
+/**
+ * Layout route inside `RequireSession`: anyone but an admin sees the same page as for an unknown
+ * address. Losing the role unmounts the screen as soon as the session is checked again.
+ */
+function RequireAdmin() {
+  return isAdmin(useCurrentUser()) ? <Outlet /> : <NotFoundPage />
+}
+
 /** What every signed-in screen shares above its own content. */
 function SignedInShell() {
   const user = useCurrentUser()
+  const canManageAccounts = isAdmin(user)
   useVerifiedNotice()
   // Once signed in, have every screen ready, so moving between them doesn't stop to load.
   useEffect(() => {
     library.preload()
     settings.preload()
-  }, [])
+    if (canManageAccounts) admin.preload()
+  }, [canManageAccounts])
   return (
     <>
       {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
