@@ -137,19 +137,21 @@ function layout({ preheader, heading, intro, action, notes }: EmailContent) {
     </html>`
 }
 
-/** The Loopshelf mark and name, drawn with HTML so it shows when images are blocked. */
+/**
+ * The Loopshelf mark (a primary-coloured square, hidden from screen readers) and name, drawn with
+ * HTML so it shows when images are blocked.
+ */
 function brand() {
   return html`<table role="presentation" cellpadding="0" cellspacing="0" border="0">
     <tr>
       <td
+        aria-hidden="true"
         width="32"
         height="32"
-        align="center"
-        valign="middle"
         bgcolor="${colors.primary}"
-        style="width: 32px; height: 32px; background-color: ${colors.primary}; border-radius: 8px; color: ${colors.onPrimary}; font-size: 18px; font-weight: 700; line-height: 32px"
+        style="width: 32px; height: 32px; background-color: ${colors.primary}; border-radius: 8px; font-size: 1px; line-height: 32px"
       >
-        L
+        &#160;
       </td>
       <td
         style="padding-left: 10px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: ${colors.text}"
