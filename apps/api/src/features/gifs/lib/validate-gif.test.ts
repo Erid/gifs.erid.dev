@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { makeGif } from "../../../test/gif-fixtures"
+import { makeGif } from "../../../../test/gif-fixtures"
 import { MAX_GIF_DIMENSION, validateGif } from "./validate-gif"
 
 describe("validateGif", () => {

@@ -1,8 +1,8 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
-import type { Database } from "../../db/client"
-import type { GifChanges } from "./contract"
+import type { Database } from "../../../db/client"
+import type { GifChanges } from "../contract"
 import type { ListCursor } from "./list-cursor"
-import { gifs, type GifRow } from "../../db/gifs-schema"
+import { gifs, type GifRow } from "../../../db/gifs-schema"
 
 export type GifRepository = ReturnType<typeof createGifRepository>
 

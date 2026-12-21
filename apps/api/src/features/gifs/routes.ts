@@ -13,11 +13,11 @@ import {
   updateRoute,
   uploadRoute,
 } from "./contract"
-import { decodeCursor, encodeCursor } from "./list-cursor"
-import { createGifRepository } from "./repository"
-import { serveGif } from "./serve-gif"
-import { createShareToken, shareUrl } from "./share-token"
-import { readSingleFile, saveUploadedGif } from "./upload"
+import { decodeCursor, encodeCursor } from "./lib/list-cursor"
+import { createGifRepository } from "./lib/repository"
+import { serveGif } from "./lib/serve-gif"
+import { createShareToken, shareUrl } from "./lib/share-token"
+import { readSingleFile, saveUploadedGif } from "./lib/upload"
 
 /** Private GIF routes. Every query goes through the owner-scoped repository. */
 export const gifRoutes = new OpenAPIHono<AppEnv>({ defaultHook: validationHook })
