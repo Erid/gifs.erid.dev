@@ -32,6 +32,15 @@ Put new code where its kind already lives, so every folder means one thing.
 - Authenticate private requests and enforce ownership in every data operation through the feature repository. Keep objects private. Never log bearer tokens, cookies, share URLs or secret keys. Validate bytes and size on the server.
 - Use local services and isolated test data. Preserve developer volumes. Keep destructive resets and hosted operations out of normal setup and tests.
 
+## Work on a GitHub issue
+
+The user stays in control at each step. Claude Code users can follow the `work-on-issue` skill in `.claude/skills/`, which has the commands and the PR template.
+
+- Read the issue and its comments with `gh`, explore the code and agree a plan before editing.
+- Once the plan is approved, post it as a comment on the issue and create a branch `<issue>-<short-slug>` from an up-to-date `main`.
+- Implement in review-sized sub-steps and stop after each one. The user reviews and commits; don't commit unless asked.
+- When the user says the work is ready, push the branch and open a pull request with `Closes #<issue>`. Include a summary, the changes grouped by intent, the checks that ran, the remaining gaps and screenshots of visible changes made with dummy data. Keep the diff focused so the review stays easy.
+
 ## Finish a change
 
 - Run `pnpm fix` when you finish editing. It removes unused imports and applies ESLint and Prettier fixes (no semicolons, 100-character lines) across the repo. Don't fix formatting by hand; if a formatting rule changes, change the config and run `pnpm fix`.
