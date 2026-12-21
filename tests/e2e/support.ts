@@ -1,5 +1,7 @@
+import { execFile } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { promisify } from "node:util"
 import { expect, type Page } from "@playwright/test"
 
 export const API_URL = "http://localhost:8788"
@@ -51,8 +53,25 @@ export async function signIn(page: Page, { email, password }: Account): Promise<
   await expect(page.getByRole("button", { name: /Account menu/ })).toBeVisible()
 }
 
+/**
+ * Makes an account an admin with the script behind `pnpm admin:grant`, in the throwaway database.
+ * Without that database's address it stops, as the script would fall back to the developer's own.
+ */
+export async function grantAdmin(email: string): Promise<void> {
+  const databaseUrl = process.env.E2E_DATABASE_URL
+  if (!databaseUrl)
+    throw new Error("E2E_DATABASE_URL is missing. Run the journeys with `pnpm e2e`.")
+  const script = join(import.meta.dirname, "../../apps/api/scripts/admin-grant.ts")
+  await promisify(execFile)("node", [script, email], {
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+  })
+}
+
 /** Opens an item of the account menu in the header. */
-export async function openAccountMenuItem(page: Page, item: "Settings" | "Sign out") {
+export async function openAccountMenuItem(
+  page: Page,
+  item: "Settings" | "Manage accounts" | "Sign out",
+) {
   await page.getByRole("button", { name: /Account menu/ }).click()
   await page.getByRole("menuitem", { name: item }).click()
 }

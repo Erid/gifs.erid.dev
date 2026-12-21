@@ -86,3 +86,40 @@ export const sampleUser = {
   username: "ada.l",
   displayUsername: "Ada.L",
 }
+
+/** The accounts an admin sees in stories, one of each kind. */
+export const sampleAccounts = [
+  { ...sampleUser, role: "admin", banned: false },
+  {
+    id: "user-2",
+    email: "grace@example.com",
+    username: "grace",
+    displayUsername: "Grace",
+    role: "user",
+    banned: false,
+  },
+  {
+    id: "user-3",
+    email: "margaret.hamilton@example.com",
+    username: "margaret.h",
+    displayUsername: "margaret.h",
+    role: "admin",
+    banned: false,
+  },
+  {
+    id: "user-4",
+    email: "spam@example.com",
+    username: "free_gifs_4_you",
+    displayUsername: "FREE_gifs_4_you",
+    role: "user",
+    banned: true,
+  },
+  {
+    id: "user-5",
+    email: "someone.with.a.really.long.address@mail.department.example.com",
+    username: null,
+    displayUsername: null,
+    role: "user",
+    banned: false,
+  },
+]

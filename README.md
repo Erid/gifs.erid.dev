@@ -4,7 +4,7 @@ A private GIF library with opt-in public links. Sign in with email and password,
 
 **Live at https://gifs.erid.dev** (API at https://api.gifs.erid.dev).
 
-**What it does.** Accounts with usernames, email confirmation, password reset by email and a settings page (username, password, signed-in devices, account deletion); private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally, with account email caught by a local Mailpit inbox. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitHub Actions cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed on every push to `main`.
+**What it does.** Accounts with usernames, email confirmation, password reset by email and a settings page (username, password, signed-in devices, account deletion); an admin screen to find, ban, sign out and remove accounts; private uploads (drag and drop or the Upload button, several at once, with a status sheet), search by name or tag, editing names and tags, public links (with "Stop sharing") and deletion work locally, with account email caught by a local Mailpit inbox. The UI uses shadcn/ui on Base UI with light and dark themes, readable error messages, undo for deletion, an offline banner and a server-rendered share page. Playwright journeys, Storybook story tests and GitHub Actions cover them. The same build runs in production on Cloudflare Workers with Neon Postgres, deployed on every push to `main`.
 
 ## Demo video
 
@@ -56,7 +56,7 @@ Stop the dev servers with Ctrl+C. `pnpm services:down` stops Postgres and Mailpi
 | `pnpm fix`                         | Remove unused imports, apply lint fixes and format with Prettier                                |
 | `pnpm --filter api fixtures`       | Regenerate the sample files in `tests/fixtures/`                                                |
 | `pnpm --filter api sweep`          | Run the hourly orphan sweep now, against a running `pnpm dev`                                   |
-| `pnpm admin:grant <email>`         | Make an existing local account an admin (`--production` for Neon). Admin endpoints are API-only |
+| `pnpm admin:grant <email>`         | Make an existing local account an admin (`--production` for Neon). It unlocks `/admin/accounts` |
 | `pnpm e2e`                         | Playwright journeys in Chromium against isolated data (see below)                               |
 | `pnpm e2e --grep @smoke`           | Only the quick smoke journey, as pull requests run it                                           |
 | `pnpm release`                     | Check, migrate Neon and deploy both apps from your machine ([deploy guide](docs/deploy.md))     |
@@ -120,7 +120,7 @@ Run these steps on the [live app](https://gifs.erid.dev) or locally at http://lo
 5. In Settings, change the username and see the header follow.
 6. Switch to the dark theme from the account menu and reload. Delete the original GIF as its owner, then press Undo in the toast: it comes back. Delete it again and wait for the toast to close. Reload the shared URL: it shows a "This link doesn’t work anymore" page with HTTP 404.
 
-Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps, and also deletes an account from Settings and checks its links stop working.
+Sample GIFs for the walkthrough, including a disguised text file and a truncated GIF, are in [tests/fixtures](tests/fixtures/README.md). `pnpm e2e` automates these steps, and also deletes an account from Settings and manages one as an admin, checking its links stop working.
 
 ### Account email (optional)
 

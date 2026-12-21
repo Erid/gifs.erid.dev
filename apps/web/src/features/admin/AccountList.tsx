@@ -128,7 +128,7 @@ function AccountRow({ account, isYou, onChooseAction }: AccountRowProps) {
           {/* Wraps instead of being cut off: it is what tells similar accounts apart. */}
           <p className="text-sm break-all text-muted-foreground">{account.email}</p>
         </div>
-        <div className="flex gap-2 sm:w-36">
+        <div className="flex gap-2 sm:grid sm:grid-cols-[3.5rem_4.5rem]">
           <Badge variant={isAdmin(account) ? "default" : "secondary"}>
             {isAdmin(account) ? "Admin" : "User"}
           </Badge>
@@ -140,13 +140,15 @@ function AccountRow({ account, isYou, onChooseAction }: AccountRowProps) {
         </div>
       </div>
       {/* The server refuses to ban or remove your own account here. */}
-      {isYou ? (
-        <Link to="/settings" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          Settings
-        </Link>
-      ) : (
-        <AccountActions account={account} onChoose={onChooseAction} />
-      )}
+      <div className="flex shrink-0 justify-end sm:w-20">
+        {isYou ? (
+          <Link to="/settings" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Settings
+          </Link>
+        ) : (
+          <AccountActions account={account} onChoose={onChooseAction} />
+        )}
+      </div>
     </li>
   )
 }

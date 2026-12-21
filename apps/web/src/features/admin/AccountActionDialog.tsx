@@ -69,7 +69,7 @@ export function AccountActionDialog(props: AccountActionDialogProps) {
           <AlertDialogDescription render={<div />} className="space-y-3">
             <p className="font-medium break-all text-foreground">{account.email}</p>
             {isAdmin(account) && (
-              <p className="flex gap-2 text-left text-foreground">
+              <p className="flex justify-center gap-2 text-foreground sm:justify-start">
                 <TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
                 This account is an admin.
               </p>
@@ -78,7 +78,7 @@ export function AccountActionDialog(props: AccountActionDialogProps) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-center text-sm text-destructive sm:text-left">
             {isGone ? "This account no longer exists." : describeError(error)}
           </p>
         )}
